@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<!--
+  无烟林科大（单文件网页版）
+  打开方法：双击这个文件，用 Edge、Chrome 等浏览器打开，不需要安装任何东西，也不需要联网。
+
+  文件从上到下分为：
+    1. <style>   外观，颜色集中在最上面
+    2. <body>    网页骨架
+    3. <script>  共四段：地点数据 → 小后端（账号、举报、审核） → 地图 → 页面逻辑
+
+  注意：数据只保存在当前这台设备的当前浏览器里，不同设备之间不互通。
+-->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <!-- 这一行让网页宽度跟随手机屏幕 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#143d30">
+  <title>无烟林科大 · 校园吸烟反馈地图</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPCEtLSDkuIDmoLnooqvmjrDmlq3nmoTng5/vvIzng5/lpLTph4zplb/lh7rkuIDniYflj7blrZAgLS0+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzEiIGZpbGw9IiNlZWY0ZTYiLz4KICA8ZyB0cmFuc2Zvcm09InJvdGF0ZSgyNCAyMCA0MCkiPgogICAgPHJlY3QgeD0iNyIgeT0iMzUiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxMCIgcng9IjIuNSIgZmlsbD0iI2ZmOGEzYyIvPgogICAgPHBhdGggZD0iTTE5IDM1aDEybC0zIDMuNCAzIDMtMyAzLjZIMTl6IiBmaWxsPSIjZmZmIiBzdHJva2U9IiMxNDNkMzAiIHN0cm9rZS13aWR0aD0iMS42Ii8+CiAgICA8Y2lyY2xlIGN4PSIyMi41IiBjeT0iMzkiIHI9IjEuMSIgZmlsbD0iIzE0M2QzMCIvPjxjaXJjbGUgY3g9IjI2IiBjeT0iMzkiIHI9IjEuMSIgZmlsbD0iIzE0M2QzMCIvPgogICAgPHBhdGggZD0iTTIyLjQgNDIuNnExLjgtMS42IDMuNiAwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNDNkMzAiIHN0cm9rZS13aWR0aD0iMS4xIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTMwIDQ0IDQwKSI+CiAgICA8cGF0aCBkPSJNMzUgMzVoMTV2MTBIMzVsMy0zLjYtMy0zeiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMTQzZDMwIiBzdHJva2Utd2lkdGg9IjEuNiIvPgogICAgPHJlY3QgeD0iNTAiIHk9IjM1IiB3aWR0aD0iNC41IiBoZWlnaHQ9IjEwIiByeD0iMS42IiBmaWxsPSIjN2M4YTgwIi8+CiAgPC9nPgogIDxwYXRoIGQ9Ik01MCAyN0M0MiAyNSAzOCAxNyA0MiA4YzkgMyAxMyAxMSA4IDE5eiIgZmlsbD0iIzNmOWI2MyIvPgogIDxwYXRoIGQ9Ik01MCAyOEM0OCAyMSA0NiAxNiA0My41MDAgMTEuNTAwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNDNkMzAiIHN0cm9rZS13aWR0aD0iMS40IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+" type="image/svg+xml">
+  <style>
+/* 颜色都集中在这里，想换配色改这几行就行 */
+:root {
+  --forest: #143d30;
+  --ink: #1b2f27;
+  --soft: #5d7067;
+  --line: #d3decf;
+  --paper: #f4f7ef;
+  --land: #cfe2c0;
+  --ember: #e8481c;
+  --teach: #f6d983;
+  --east: #3f8f7c;
+  --west: #59636d;
+  --staff: #b9bfd6;
+  --bar: 58px; /* 手机底部导航高度 */
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex; flex-direction: column;
+  background: var(--paper); color: var(--ink);
+  font: 16px/1.6 "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  overflow: hidden;
+}
+h1, h2, p, dl, dd, ol, ul { margin: 0; padding: 0; }
+h1 { font-size: 30px; line-height: 1.25; font-weight: 900; }
+h2 { font-size: 20px; line-height: 1.3; font-weight: 800; }
+small, time { color: var(--soft); font-size: 13px; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ember); outline-offset: 2px; }
+
+/* ───── 顶栏与导航 ───── */
+.top { flex: none; display: flex; align-items: center; justify-content: space-between; height: 56px; padding: 0 20px; background: var(--forest); color: #fff; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 900; font-size: 19px; }
+.nav { display: flex; gap: 4px; }
+.nav a { position: relative; padding: 6px 14px; border-radius: 8px; color: #cfe0d6; text-decoration: none; font-weight: 600; }
+.nav a:hover { color: #fff; }
+.nav a.on { background: #fff; color: var(--forest); }
+.nav b { margin-left: 5px; padding: 1px 6px; border-radius: 9px; background: var(--ember); color: #fff; font-size: 12px; }
+
+main { flex: 1; min-height: 0; position: relative; }
+.view { position: absolute; inset: 0; }
+
+/* ───── 地图 ───── */
+#map { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#map.dragging { cursor: grabbing; }
+.no-touch { pointer-events: none; }
+.land { fill: var(--land); }
+.place { cursor: pointer; }
+.shape { stroke: #1b2f2755; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.road { fill: none; stroke: #fffdf4; stroke-linecap: round; stroke-linejoin: round; }
+.bridge .road { stroke: #b4b9b3; stroke-linecap: butt; }
+.k-teach .shape { fill: var(--teach); }
+.k-east .shape { fill: var(--east); }
+.k-west .shape { fill: var(--west); }
+.k-staff .shape { fill: var(--staff); }
+.k-water .shape { fill: #86c5e4; }
+.k-scenic .shape { fill: #93c486; }
+.k-sport .shape { fill: #a9d093; }
+.track .shape { fill: #c97a5e; }
+.track .infield { fill: #a9d093; }
+.plaza .shape { fill: #fffdf4; stroke: none; }
+@media (hover: hover) {
+  .place:hover .shape, .place:hover .dot { filter: brightness(1.1); }
+  .place:hover .road { stroke: #ffe9b8; }
+}
+.selected .shape { stroke: var(--ember); stroke-width: 3; }
+.selected .road { stroke: #ffb08f; }
+.selected .dot { stroke: var(--ember); stroke-width: 3; }
+
+.pin { transform: translate(var(--px), var(--py)) scale(var(--pin)); }
+.hit { fill: transparent; }
+.dot { fill: #2c8fa8; stroke: #fff; stroke-width: 1.2; }
+.k-gate .dot { fill: var(--forest); }
+.k-food .dot { fill: #d9822b; }
+.k-scenic .dot { fill: #3d8a4a; }
+.pin-text { fill: #fff; font-size: 9px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.pin-name, .label { display: none; text-anchor: middle; dominant-baseline: central; }
+.pin-name { font-size: 11px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #fffdf4; stroke-width: 3px; }
+/* 除以缩放比例 --k，文字在屏幕上的大小就保持不变 */
+.label { font-size: calc(11px / var(--k)); font-weight: 600; fill: var(--ink); }
+.label.show, .pin-name.show { display: block; }
+.on-east, .on-west { fill: #fff; }
+.on-sport, .on-water, .on-scenic { paint-order: stroke; stroke: #ffffffb0; stroke-width: calc(3px / var(--k)); }
+.road-label { fill: #6f7b72; }
+
+/* 冒烟和着火 */
+.smoke { transform: translate(var(--px), var(--py)) scale(calc(var(--pin) * 1.25)); }
+.smoke circle { fill: #4d5652; opacity: 0; animation: puff 3s linear infinite; }
+@keyframes puff {
+  0% { transform: translate(0, 0) scale(.35); opacity: 0; }
+  18% { opacity: .62; }
+  60% { transform: translate(4px, -19px) scale(1.05); opacity: .36; }
+  100% { transform: translate(-3px, -36px) scale(1.7); opacity: 0; }
+}
+.fire { animation: flicker .5s ease-in-out infinite alternate; transform-origin: 0 5px; }
+@keyframes flicker { from { transform: scale(.95, 1) rotate(-2deg); } to { transform: scale(1.05, 1.16) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .smoke circle { animation: none; opacity: .4; transform: translateY(-12px); }
+  .smoke circle:nth-child(2) { transform: translate(3px, -22px) scale(1.2); }
+  .fire { animation: none; }
+}
+
+/* 地图上的浮层 */
+.search { position: absolute; top: 14px; left: 14px; width: min(300px, calc(100% - 28px)); }
+.search input { width: 100%; height: 44px; padding: 0 14px; border: 1.5px solid var(--forest); border-radius: 10px; background: #fff; }
+.search ul { margin-top: 6px; list-style: none; background: #fff; border: 1.5px solid var(--forest); border-radius: 10px; overflow: hidden; }
+.search li button { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 10px 14px; border: 0; background: none; text-align: left; }
+.search li button:hover { background: var(--paper); }
+.search .none { padding: 10px 14px; color: var(--soft); }
+.zoom { position: absolute; right: 14px; bottom: 18px; display: grid; gap: 6px; }
+.zoom button { width: 44px; height: 44px; border: 1.5px solid var(--forest); border-radius: 10px; background: #fff; font-size: 22px; line-height: 1; font-weight: 700; }
+.zoom button:last-child { font-size: 13px; }
+.counter { position: absolute; left: 14px; bottom: 18px; display: grid; padding: 10px 18px 11px; border-radius: 12px; background: var(--forest); color: #fff; text-decoration: none; }
+.counter span { font-size: 13px; }
+.counter strong { font-size: 40px; line-height: 1.05; font-weight: 900; color: #ffb43c; font-variant-numeric: tabular-nums; }
+.counter small { color: #cfe0d6; }
+
+/* ───── 场所面板 ───── */
+.panel { position: fixed; z-index: 5; top: 70px; right: 14px; bottom: 14px; width: 380px; overflow-y: auto; overscroll-behavior: contain; padding: 20px; border-radius: 16px; background: #fff; box-shadow: 0 10px 40px #143d3040; }
+.panel-head { display: flex; justify-content: space-between; gap: 12px; }
+.panel-head h2 { font-size: 24px; font-weight: 900; }
+.panel-head p { color: var(--soft); font-size: 14px; }
+.close { flex: none; width: 40px; height: 40px; margin: -4px -6px 0 0; border: 0; border-radius: 50%; background: var(--paper); font-size: 24px; line-height: 1; }
+.facts { display: flex; gap: 8px; margin: 14px 0; }
+.facts > div { flex: 1; }
+.facts dt { font-size: 13px; color: var(--soft); }
+.facts dd { font-size: 22px; font-weight: 800; line-height: 1.3; }
+.facts .hot dd { color: var(--ember); }
+.tabs { display: flex; gap: 4px; padding: 4px; margin: 14px 0; border-radius: 11px; background: #e6eee0; }
+.tabs button { flex: 1; min-height: 38px; padding: 0 12px; border: 0; border-radius: 8px; background: none; font-weight: 700; color: var(--soft); white-space: nowrap; }
+.tabs button[aria-pressed=true] { background: #fff; color: var(--forest); }
+.record { padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.record header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.where { color: var(--soft); font-size: 14px; }
+.empty { padding: 28px 12px; text-align: center; color: var(--soft); }
+.empty .btn { margin-top: 12px; }
+.media { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.media img, .media video { display: block; max-width: 100%; height: 150px; border-radius: 10px; object-fit: cover; background: #e6eee0; }
+.zoomable { max-width: 100%; padding: 0; border: 0; border-radius: 10px; background: none; cursor: zoom-in; }
+dialog .big { display: block; max-width: 100%; max-height: 65vh; margin: 0 auto; border-radius: 10px; }
+
+/* ───── 表单 ───── */
+.field { display: block; margin: 14px 0; }
+.field > span, legend { display: block; margin-bottom: 5px; font-weight: 700; font-size: 15px; }
+.field > input, textarea { width: 100%; min-height: 44px; padding: 9px 12px; border: 1.5px solid #a9b9ab; border-radius: 10px; background: #fff; }
+textarea { resize: vertical; display: block; }
+.field > small { display: block; margin-top: 4px; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips label { position: relative; }
+.chips input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.chips span { display: block; min-width: 48px; padding: 6px 10px; border: 1.5px solid #a9b9ab; border-radius: 8px; text-align: center; font-size: 14px; }
+.chips input:checked + span { background: var(--forest); border-color: var(--forest); color: #fff; }
+.chips input:focus-visible + span { outline: 3px solid var(--ember); outline-offset: 2px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border: 1.5px solid var(--forest); border-radius: 10px; background: #fff; color: var(--forest); font-weight: 700; }
+.btn:hover { background: var(--paper); }
+.btn.main { background: var(--forest); color: #fff; }
+.btn.main:hover { background: #1f5443; }
+.btn.danger { border-color: var(--ember); color: #c23a13; }
+.btn:disabled { opacity: .55; cursor: wait; }
+.wide { width: 100%; }
+.row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.picker small { display: block; margin-top: 6px; }
+.pick { position: relative; overflow: hidden; border-style: dashed; }
+.pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; }
+.pick:focus-within { outline: 3px solid var(--ember); outline-offset: 2px; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumb { position: relative; margin-top: 8px; }
+.thumb img, .thumb video { display: block; width: 92px; height: 92px; border-radius: 10px; object-fit: cover; }
+.thumb button { position: absolute; top: -6px; right: -6px; width: 28px; height: 28px; border: 2px solid #fff; border-radius: 50%; background: var(--ink); color: #fff; line-height: 1; }
+.error { min-height: 1.6em; color: #c23a13; font-weight: 600; }
+.note { font-size: 14px; color: var(--soft); }
+
+/* ───── 普通页面 ───── */
+.page { overflow-y: auto; padding: 32px max(20px, calc(50% - 380px)) 60px; }
+.page h2 { margin: 36px 0 10px; }
+.lead { color: var(--soft); }
+.card { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; overflow-wrap: anywhere; }
+.empty.card { padding: 28px 16px; }
+.narrow { max-width: 400px; margin: 0 auto; padding: 24px; }
+.hero-logo { display: block; margin: 0 auto; }
+.plain { display: block; margin-top: 14px; text-align: center; color: var(--forest); }
+.list { display: grid; gap: 12px; }
+.title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.title-row > .btn, .title-row time { flex: none; }
+.unread { border-color: var(--ember); }
+.tag { flex: none; padding: 2px 9px; border-radius: 6px; font-size: 13px; font-weight: 700; background: #dcebd8; color: #1d5a35; }
+.tag.pending { background: #fdebc4; color: #7a5200; }
+.audit { margin-top: 6px; font-size: 14px; color: var(--soft); }
+.review .picker { margin-top: 14px; }
+.tabs.scroll { overflow-x: auto; scrollbar-width: none; }
+.table { overflow-x: auto; padding: 4px 16px; }
+table { width: 100%; border-collapse: collapse; white-space: nowrap; font-size: 15px; }
+th, td { padding: 10px 14px 10px 0; text-align: left; border-bottom: 1px solid var(--line); }
+tbody tr:last-child td { border-bottom: 0; }
+th { font-size: 13px; color: var(--soft); }
+
+/* 排行榜：滤嘴 + 烟身 + 烟头 */
+.rank { list-style: none; display: grid; gap: 4px; }
+.rank button { display: grid; grid-template-columns: 44px 1fr auto; align-items: baseline; width: 100%; padding: 10px 8px; border: 0; border-radius: 12px; background: none; text-align: left; }
+.rank button:hover { background: #e6eee0; }
+.rank .no { font-size: 24px; font-weight: 900; line-height: 1.1; color: #8fa394; }
+.rank li:nth-child(-n+3) .no { color: var(--ember); }
+.rank .name { font-weight: 700; }
+.rank .num { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cig { grid-column: 2 / 4; margin-top: 5px; }
+.cig i { display: block; position: relative; width: max(64px, var(--len)); height: 14px; border-radius: 4px 3px 3px 4px; border: 1px solid #1b2f2740;
+  background: linear-gradient(90deg, #f0a052 0 32px, #c9772c 32px 34px, #fff 34px calc(100% - 13px), #8b918d calc(100% - 13px) calc(100% - 5px), var(--ember) calc(100% - 5px)); }
+.guardians { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.guardians li { display: flex; gap: 10px; padding: 6px 14px; border-radius: 10px; background: #dcebd8; }
+
+/* 抽签 */
+.draw { text-align: center; }
+.cup { position: relative; display: flex; justify-content: center; align-items: flex-end; height: 260px; margin-top: 20px; padding-bottom: 60px; }
+.cup::after { content: "签"; position: absolute; bottom: 0; width: 190px; height: 116px; border-radius: 10px 10px 26px 26px; background: var(--forest); color: #ffb43c; font-size: 44px; font-weight: 900; line-height: 116px; pointer-events: none; }
+.cup button { width: 20px; height: 176px; margin: 0 2px; padding: 0; border: 1px solid #1b2f2760; border-radius: 4px; transform: rotate(var(--r)); transform-origin: 50% 100%; transition: transform .25s;
+  background: linear-gradient(#f0a052 0 44px, #c9772c 44px 46px, #fff 46px); }
+.cup button:hover { transform: rotate(var(--r)) translateY(-10px); }
+.cup button.out { transform: rotate(var(--r)) translateY(-38px); }
+.lot { max-width: 420px; min-height: 120px; margin: 24px auto 0; padding: 20px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+.lot b { font-size: 24px; color: var(--ember); }
+.lot p { font-size: 18px; }
+
+/* ───── 弹窗与提示 ───── */
+dialog { width: min(400px, calc(100% - 40px)); padding: 24px; border: 0; border-radius: 16px; color: inherit; }
+dialog::backdrop { background: #0d241ca0; }
+dialog p { margin-top: 8px; font-size: 17px; }
+dialog h2 { font-size: 24px; }
+mark { background: #ffe2a3; color: inherit; font-weight: 800; padding: 0 3px; border-radius: 3px; }
+.toast { position: fixed; z-index: 9; left: 50%; bottom: 90px; max-width: calc(100% - 40px); padding: 11px 20px; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 600; opacity: 0; transform: translate(-50%, 12px); transition: .2s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ───── 手机：导航移到底部，面板从底部弹出 ───── */
+@media (max-width: 700px) {
+  .top { height: 50px; padding: 0 14px; }
+  main { margin-bottom: calc(var(--bar) + env(safe-area-inset-bottom)); }
+  .nav { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; gap: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--forest); }
+  .nav a { flex: 1; display: flex; align-items: center; justify-content: center; height: calc(var(--bar) - 12px); padding: 0; font-size: 15px; }
+  .panel { z-index: 6; top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 68dvh; padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; }
+  .page { padding: 22px 16px 40px; }
+  h1 { font-size: 26px; }
+  .tabs.scroll { gap: 0; }
+  .tabs.scroll button { padding: 0 6px; font-size: 14px; }
+  .counter { padding: 7px 14px 8px; }
+  .counter strong { font-size: 30px; }
+  .table th, .table td { padding-right: 18px; }
+}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#/map"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPCEtLSDkuIDmoLnooqvmjrDmlq3nmoTng5/vvIzng5/lpLTph4zplb/lh7rkuIDniYflj7blrZAgLS0+CiAgPGNpcmNsZSBjeD0iMzIiIGN5PSIzMiIgcj0iMzEiIGZpbGw9IiNlZWY0ZTYiLz4KICA8ZyB0cmFuc2Zvcm09InJvdGF0ZSgyNCAyMCA0MCkiPgogICAgPHJlY3QgeD0iNyIgeT0iMzUiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxMCIgcng9IjIuNSIgZmlsbD0iI2ZmOGEzYyIvPgogICAgPHBhdGggZD0iTTE5IDM1aDEybC0zIDMuNCAzIDMtMyAzLjZIMTl6IiBmaWxsPSIjZmZmIiBzdHJva2U9IiMxNDNkMzAiIHN0cm9rZS13aWR0aD0iMS42Ii8+CiAgICA8Y2lyY2xlIGN4PSIyMi41IiBjeT0iMzkiIHI9IjEuMSIgZmlsbD0iIzE0M2QzMCIvPjxjaXJjbGUgY3g9IjI2IiBjeT0iMzkiIHI9IjEuMSIgZmlsbD0iIzE0M2QzMCIvPgogICAgPHBhdGggZD0iTTIyLjQgNDIuNnExLjgtMS42IDMuNiAwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNDNkMzAiIHN0cm9rZS13aWR0aD0iMS4xIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8L2c+CiAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoLTMwIDQ0IDQwKSI+CiAgICA8cGF0aCBkPSJNMzUgMzVoMTV2MTBIMzVsMy0zLjYtMy0zeiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMTQzZDMwIiBzdHJva2Utd2lkdGg9IjEuNiIvPgogICAgPHJlY3QgeD0iNTAiIHk9IjM1IiB3aWR0aD0iNC41IiBoZWlnaHQ9IjEwIiByeD0iMS42IiBmaWxsPSIjN2M4YTgwIi8+CiAgPC9nPgogIDxwYXRoIGQ9Ik01MCAyN0M0MiAyNSAzOCAxNyA0MiA4YzkgMyAxMyAxMSA4IDE5eiIgZmlsbD0iIzNmOWI2MyIvPgogIDxwYXRoIGQ9Ik01MCAyOEM0OCAyMSA0NiAxNiA0My41MDAgMTEuNTAwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNDNkMzAiIHN0cm9rZS13aWR0aD0iMS40IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+" alt="" width="34" height="34"><span>无烟林科大</span></a>
+    <nav id="nav" class="nav" aria-label="主导航"></nav>
+  </header>
+
+  <main>
+    <section id="view-map" class="view map-view" aria-label="校园地图">
+      <svg id="map" role="img" aria-label="中南林业科技大学地图，点击场所可查看或举报"></svg>
+
+      <div class="search">
+        <input id="search" type="search" placeholder="搜索楼栋、道路、餐厅…" autocomplete="off" aria-label="搜索场所">
+        <ul id="search-list" hidden></ul>
+      </div>
+
+      <div class="zoom">
+        <button id="zoom-in" aria-label="放大">+</button>
+        <button id="zoom-out" aria-label="缩小">−</button>
+        <button id="zoom-all" aria-label="显示全图">全图</button>
+      </div>
+
+      <a id="counter" class="counter" href="#/rank"></a>
+    </section>
+
+    <section id="view-page" class="view page" hidden></section>
+  </main>
+
+  <aside id="panel" class="panel" aria-label="场所详情" hidden></aside>
+  <dialog id="dialog"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+/*
+ * 地点数据 —— 以后要追加、修改地点，只改这一段，改完保存、刷新网页即可。
+ *
+ * 每个地点是一对大括号 { }，常用的字段：
+ *   id      唯一编号。已经用过的 id 不要改，否则以前的举报会对不上地点
+ *   name    显示的名字
+ *   kind    类别，见最下面的 kinds
+ *   floors  楼层数。写 17 就会自动生成 1楼～17楼；不知道就不写
+ *   spots   额外的可选位置，例如 ['立德厅', '立功厅']
+ *   shapes  在地图上的形状（坐标取自"中南林业科技大学地图2.jpg"，按图宽 2000 像素计算）
+ *             R(中心x, 中心y, 宽, 高, 旋转角度)  画矩形
+ *             P('x,y x,y x,y')                  画任意多边形
+ *   point   只用一个图标表示的地点，写 [x, y]
+ *   road    道路，写 SVG 路径：M 是起点，L 是连到下一点；width 是路宽
+ *
+ * "楼梯间"不用手写：楼房类别会自动加上。
+ */
+
+// 整段包在一个函数里，里面的名字就不会和别处的代码冲突
+const CampusData = (() => {
+const R = (x, y, w, h, rot = 0, r = 1.5) => ({ x, y, w, h, rot, r });
+const P = (points) => ({ points });
+
+// ───────────── 教学、行政楼（编号与学校地图一致） ─────────────
+const teaching = [
+  { no: 1, name: '崇德楼', shapes: [P('1496,735 1515,733 1526,737 1540,747 1556,753 1561,771 1493,752')] },
+  { no: 2, name: '城市森林生态站', shapes: [P('1381,757 1392,767 1383,778 1374,771 1379,766 1375,762')] },
+  { no: 3, name: '求新楼', shapes: [P('1357,612 1397,597 1406,619 1366,634')] },
+  { no: 4, name: '求是楼', floors: 17, shapes: [P('1337,557 1385,539 1394,563 1382,568 1377,560 1344,574')] },
+  { no: 5, name: '望星楼', shapes: [P('1359,501 1425,479 1428,487 1434,485 1439,501 1366,524')] },
+  { no: 6, name: '躬行楼', spots: ['木竹博物馆'], shapes: [P('1449,475 1486,463 1491,479 1512,472 1519,495 1468,512 1461,489 1454,491')] },
+  { no: 7, name: '雅乐楼', shapes: [P('1336,473 1369,461 1374,470 1342,484')] },
+  { no: 8, name: '雅韵堂', shapes: [P('1329,455 1362,441 1366,451 1334,465')] },
+  { no: 9, name: '逸夫楼', shapes: [P('1275,385 1310,370 1312,374 1331,367 1355,429 1317,443 1310,425 1302,404 1277,399')] },
+  { no: 10, name: '红楼', shapes: [P('1223,392 1254,387 1255,398 1225,402')] },
+  { no: 11, name: '致用楼', shapes: [P('1223,408 1264,402 1267,416 1225,422')] },
+  { no: 12, name: '经世楼', shapes: [P('1237,488 1242,487 1245,495 1279,484 1274,469 1288,464 1299,489 1243,505')] },
+  { no: 13, name: '校史馆', shapes: [P('1297,445 1311,440 1317,456 1324,455 1329,474 1310,479 1302,462 1312,459 1306,450 1299,452')] },
+  { no: 14, name: '树木楼', spots: ['林业自然资源博物馆'], shapes: [P('1225,526 1312,551 1309,563 1278,555 1274,572 1290,578 1288,589 1219,569 1212,564 1214,557 1268,571 1273,552 1222,538')] },
+  { no: 15, name: '图书馆东馆', spots: ['立言厅'], shapes: [P('1169,597 1187,600 1207,594 1213,604 1202,609 1192,647 1199,657 1188,663 1175,651 1151,644 1157,627 1155,611 1165,606')] },
+  { no: 16, name: '树人楼', floors: 5, shapes: [P('1191,685 1205,682 1295,702 1304,711 1300,722 1295,726 1299,741 1257,741 1223,731 1185,712 1196,697 1189,695')] },
+  { no: 17, name: '体育艺术馆', shapes: [P('1147,403 1205,393 1224,491 1163,502 1163,559 1155,559 1156,461')] },
+  { no: 18, name: '至真楼', shapes: [P('902,692 942,704 939,717 898,706')] },
+  { no: 19, name: '知语楼', shapes: [P('813,678 869,692 866,707 809,694')] },
+  { no: 20, name: '神农楼', shapes: [P('859,640 907,652 904,666 856,654')] },
+  { no: 21, name: '至美楼', shapes: [P('750,630 820,594 850,603 849,615 820,607 826,620 810,630 802,619 759,642')] },
+  { no: 22, name: '至善楼', shapes: [P('674,609 690,610 724,617 740,626 740,637 720,633 671,619')] },
+  { no: 23, name: '诚意楼', shapes: [P('640,630 700,645 696,663 634,647')] },
+  { no: 24, name: '匠心楼', spots: ['中国传统家具艺术陈列馆'], shapes: [P('712,650 760,661 755,680 709,667')] },
+  { no: 25, name: '德润楼', floors: 6, shapes: [P('621,697 695,718 687,745 674,742 679,727 627,714 624,724 614,721')] },
+  { no: 26, name: '水力机械检测站', shapes: [P('820,788 841,792 840,801 869,810 866,820 816,808')] },
+  { no: 27, name: '内燃机检测站', shapes: [P('760,801 797,812 792,830 756,820')] },
+  { no: 28, name: '西园体艺楼', shapes: [P('725,831 760,840 757,854 721,844')] },
+  { no: 29, name: '致远楼', shapes: [P('654,816 660,820 707,832 715,831 711,849 682,847 650,832')] },
+  { no: 30, name: '博文楼', floors: 13, spots: ['立德厅', '立功厅'], shapes: [P('600,577 645,590 642,601 632,598 625,622 606,617 600,630 622,636 619,645 578,634 583,609 597,602 602,590')] },
+  { no: 31, name: '图书馆西馆', shapes: [P('606,519 655,537 655,546 662,549 659,561 647,560 635,569 629,560 599,552')] },
+  { no: 32, name: '博明楼', shapes: [P('540,508 573,517 559,563 526,552')] },
+  { no: 33, name: '德业楼', shapes: [P('1166,824 1191,822 1192,831 1216,835 1220,840 1242,847 1239,857 1195,845 1165,846 1162,835')] },
+  { no: 34, name: '知行楼', shapes: [P('1311,877 1346,884 1346,888 1334,886 1332,897 1342,900 1341,908 1314,902 1315,895 1329,897 1330,885 1311,884')] },
+].map((p) => ({ id: 'b' + p.no, kind: 'teach', ...p }));
+
+const otherBuildings = [
+  { id: 'cxcy', name: '创新创业学院', kind: 'teach', note: '原林苑餐厅', shapes: [P('828,749 833,747 880,760 871,786 840,780 840,785 832,784 825,770')] },
+  { id: 'xsjl', name: '学术交流中心', kind: 'teach', shapes: [P('1447,244 1481,234 1494,269 1459,279')] },
+  { id: 'kc1', name: '科创楼（北）', kind: 'teach', shapes: [P('1437,285 1496,271 1498,283 1493,284 1505,320 1466,324 1456,294 1441,297')] },
+  { id: 'kc2', name: '科创楼（南）', kind: 'teach', shapes: [P('1453,331 1465,327 1511,322 1528,370 1503,378 1496,359 1479,363 1471,340 1457,342')] },
+  { id: 'jx1', name: '东北区教学楼（北）', kind: 'teach', shapes: [P('1412,371 1437,362 1457,356 1464,377 1452,381 1448,373 1430,380 1437,402 1444,410 1427,415 1424,406 1420,387')] },
+  { id: 'jx2', name: '东北区教学楼（南）', kind: 'teach', shapes: [P('1442,424 1459,419 1461,422 1511,405 1510,400 1520,397 1526,416 1449,442')] },
+  { id: 'yzs', name: '“一站式”学生服务大厅', kind: 'teach', shapes: [P('1081,583 1096,592 1133,597 1132,605 1090,600 1078,588')] },
+  { id: 'hospital', name: '校医院', kind: 'teach', shapes: [P('920,738 965,751 962,762 916,749')] },
+];
+
+// ───────────── 学生公寓：[栋号, 中心x, 中心y, 宽, 高, 旋转角度] ─────────────
+const westDorms = [
+  [1, 590.5, 667.5, 47, 13, 15], [2, 585, 690, 46, 11, 15], [3, 578.5, 712, 45, 12, 15],
+  [4, 575, 732, 44, 13, 15], [5, 567, 762, 46, 14, 15], [6, 648, 760, 74, 15, 15],
+  [7, 643, 780, 74, 14, 15], [8, 568, 812, 26, 11, 15], [9, 558, 847, 34, 11, 15],
+  [10, 549, 877, 29, 12, 15], [11, 532.5, 908, 30, 12, 15], [12, 607, 834.5, 37, 13, 15],
+  [13, 598.5, 862.5, 37, 12, 15], [14, 590, 891, 38, 13, 15], [15, 723, 793, 62, 14, 15],
+  [16, 804, 715, 46, 11, 15], [17, 797, 740, 51, 13, 15], [18, 790, 767, 53, 15, 15],
+  [19, 784, 794, 53, 13, 15], [20, 905.5, 807, 39, 15, 15], [21, 846, 847, 64, 21, 14],
+  [22, 846.5, 875, 49, 17, 15], [23, 916, 864, 67, 19, 15], [24, 898, 888.5, 45, 17, 15],
+].map(([n, ...r]) => ({ id: 'w' + n, name: `西${n}栋`, kind: 'west', shapes: [R(...r)] }));
+
+const eastDorms = [
+  [1, 985, 510, 32, 11, -17], [2, 1018, 499, 33, 11, -17], [3, 982, 535, 34, 11, -17],
+  [4, 1023, 518, 34, 11, -17], [5, 986, 556, 38, 11, -17], [6, 1036, 541, 39, 12, -17],
+  [7, 993, 582, 38, 12, -16], [8, 1042, 566, 39, 12, -16], [9, 1001, 606, 38, 12, -15],
+  [10, 1047.5, 592, 39, 12, -15], [11, 1010.5, 636, 27, 11, -14], [12, 1022.5, 655.5, 36, 13, -14],
+  [13, 1026, 683, 34, 12, -14], [14, 1034, 705, 36, 13, -14], [15, 1055, 621, 41, 10, -13],
+  [16, 1069, 641, 28, 11, -13], [17, 1079, 676, 27, 26, -14], [18, 1080, 701, 35, 13, -14],
+  [19, 1046, 748, 36, 11, 6], [20, 1092, 753, 38, 12, 6], [21, 1042, 772, 35, 11, 6],
+  [22, 1077, 776, 28, 11, 6], [23, 1107, 779, 28, 11, 6], [24, 1057, 797, 35, 10, 6],
+  [25, 1108, 804, 37, 11, 6], [26, 1045, 815, 35, 11, 6], [27, 1082.5, 819.5, 35, 11, 6],
+  [28, 1121, 824, 31, 10, 6], [29, 1269, 837, 27, 18, 17], [30, 1298, 852, 32, 11, 28],
+  [31, 1235, 899, 17, 28, 5], [32, 1324, 921, 21, 16, 8], [33, 1313, 955, 14, 24, 20],
+  [36, 1479, 598, 28, 11, -17],
+].map(([n, ...r]) => ({ id: 'e' + n, name: `东${n}栋`, kind: 'east', shapes: [R(...r)] }))
+  .concat([
+    { id: 'e34', name: '东34栋', kind: 'east', shapes: [P('1409,546 1446,532 1449,540 1474,532 1482,559 1468,564 1462,553 1444,559 1441,550 1413,560')] },
+    { id: 'e35', name: '东35栋', kind: 'east', shapes: [P('1415,582 1430,577 1435,591 1467,581 1466,597 1425,612')] },
+  ]);
+
+// ───────────── 教工宿舍、住宅区 ─────────────
+const staff = [
+  ['xjg1', '西教工1栋', [971, 843, 28, 8, 15]], ['xjg2', '西教工2栋', [941, 835, 28, 8, 15]],
+  ['xjg3', '西教工3栋', [976, 825, 28, 8, 15]], ['xjg4', '西教工4栋', [945, 816, 28, 8, 15]],
+  ['xjg5', '西教工5栋', [961, 796, 42, 11, 15]], ['xjg6', '西教工6栋', [952, 774, 28, 9, 15]],
+  ['xjg7', '西教工7栋', [906, 783, 26, 10, 15]], ['xjg8', '西教工8栋', [907, 763, 26, 10, 15]],
+  ['djg1', '东教工1栋', [1438, 632, 27, 10, 15]], ['djg2', '东教工2栋', [1442, 652, 27, 9, 15]],
+  ['djg3', '东教工3栋', [1442, 670, 48, 9, 13]], ['djg6', '东教工6栋', [1453, 733, 50, 11, 15]],
+  ['djg7', '东教工7栋', [1445.5, 753, 50, 11, 15]], ['djg8', '东教工8栋', [1522, 572, 40, 12, -15]],
+  ['djg9', '东教工9栋', [1524, 455, 26, 9, -15]], ['djg11', '东教工11栋', [1399, 660, 26, 8, 15]],
+  ['djg12', '东教工12栋', [1405, 643, 27, 8, 15]], ['dyj1', '东园技1栋', [1516, 552, 38, 10, -15]],
+  ['sl1', '上林老1栋', [521, 674, 42, 11, 15]], ['sl2', '上林老2栋', [515, 697, 42, 11, 15]],
+  ['sl3', '上林老3栋', [509, 718, 42, 11, 15]], ['sl4', '上林老4栋', [503, 742, 42, 11, 15]],
+  ['azf', '西园安置房', [576, 930, 44, 13, 15]],
+  ['slgj', '上林国际', [469, 643, 28, 20, 20], [455, 681, 28, 20, 20], [442, 719, 28, 20, 20]],
+  ['fdyy', '福邸雅苑', [904, 575, 48, 12, 12], [930, 607, 16, 20, 10], [942, 645, 22, 25, 10]],
+  ['hxj', '汇贤居', [1146, 760, 42, 12, -8], [1154, 792, 36, 11, -8]],
+  ['yly', '雅林园', [1299, 778, 26, 9, 15], [1340, 811, 42, 15, 17]],
+].map(([id, name, ...rects]) => ({ id, name, kind: 'staff', shapes: rects.map((r) => R(...r)) }));
+
+// ───────────── 餐厅 ─────────────
+const food = [
+  { id: 'linguan', name: '林冠·林涛餐厅', kind: 'food', point: [662, 796], spots: ['1楼 林冠餐厅', '2楼 林涛餐厅'] },
+  { id: 'linyu', name: '林语餐厅', kind: 'food', point: [1005, 526] },
+  { id: 'linhai', name: '林海餐厅', kind: 'food', point: [1052, 668] },
+];
+
+// ───────────── 运动场、景点、停车场、校门 ─────────────
+const outdoor = [
+  { id: 'dytjc', name: '东园田径场', kind: 'sport', track: true, shapes: [R(1112, 518, 66, 134, 0, 32)] },
+  { id: 'xytjc', name: '西园田径场', kind: 'sport', track: true, shapes: [R(729, 909, 44, 106, 15, 21)] },
+  { id: 'nqtjc', name: '德业楼南侧田径场', kind: 'sport', track: true, shapes: [R(1280, 932, 32, 80, 7, 15)] },
+  { id: 'xyydc', name: '西园运动场', kind: 'sport', shapes: [P('535,453 597,471 583,512 523,494')] },
+  { id: 'xyqc', name: '致远楼旁球场', kind: 'sport', shapes: [P('650,843 690,856 676,902 636,890')] },
+  { id: 'dyqc', name: '东园田径场北侧球场', kind: 'sport', shapes: [P('1118,412 1141,408 1146,444 1096,444 1094,430')] },
+  { id: 'dbqc', name: '东北区球场', kind: 'sport', shapes: [P('1387,284 1425,272 1437,311 1400,324')] },
+  { id: 'yyzx', name: '游泳中心', kind: 'water', shapes: [P('655,909 671,912 663,947 645,943')] },
+  { id: 'alc', name: '爱莲池', kind: 'water', shapes: [P('1232,440 1245,430 1265,428 1276,435 1285,464 1274,469 1279,484 1245,495')] },
+  { id: 'tzgc', name: '陶铸广场', kind: 'scenic', plaza: true, shapes: [P('1215,609 1240,592 1305,605 1310,625 1338,636 1350,652 1330,688 1290,692 1216,668 1203,650')] },
+  { id: 'zwy', name: '植物园', kind: 'scenic', shapes: [P('718,692 768,702 751,782 709,773 703,750')] },
+  { id: 'zy', name: '竹园', kind: 'scenic', shapes: [P('1104,622 1130,624 1149,687 1114,697')] },
+  { id: 'bhy', name: '碧华园', kind: 'scenic', point: [1410, 780] },
+  { id: 'lyt', name: '凌云台', kind: 'scenic', point: [787, 677] },
+  { id: 'jxt', name: '景星台', kind: 'scenic', point: [882, 700] },
+  { id: 'zet', name: '自迩亭', kind: 'scenic', point: [812, 657] },
+
+  { id: 'p1', name: '停车场（博明楼旁）', kind: 'park', point: [503, 512] },
+  { id: 'p2', name: '停车场（图书馆西馆旁）', kind: 'park', point: [634, 514] },
+  { id: 'p3', name: '停车场（德润楼北侧）', kind: 'park', point: [643, 681] },
+  { id: 'p4', name: '停车场（西8栋旁）', kind: 'park', point: [613, 810] },
+  { id: 'p5', name: '停车场（游泳中心旁）', kind: 'park', point: [632, 922] },
+  { id: 'p6', name: '停车场（红楼北侧）', kind: 'park', point: [1230, 360] },
+  { id: 'p7', name: '停车场（树木楼旁）', kind: 'park', point: [1200, 556] },
+  { id: 'p8', name: '停车场（求新楼北侧）', kind: 'park', point: [1374, 591] },
+
+  { id: 'gw', name: '西门', kind: 'gate', point: [474, 556] },
+  { id: 'gs', name: '南门', kind: 'gate', point: [602, 957] },
+  { id: 'gn', name: '北门', kind: 'gate', point: [866, 600] },
+  { id: 'gm', name: '中门', kind: 'gate', point: [988, 627] },
+  { id: 'ge', name: '东门', kind: 'gate', point: [1560, 721] },
+  { id: 'ge2', name: '东侧门', kind: 'gate', point: [1560, 494] },
+];
+
+// ───────────── 道路。labels: [文字x, 文字y, 旋转角度]，可以写多个 ─────────────
+const roads = [
+  {
+    id: 'r_other', name: '校内其他小路', width: 7, labels: [],
+    road: [
+      'M495,632 L468,752 M495,632 L560,652 M552,792 L527,884 Q525,897 540,899 L562,903 L580,836 Q580,826 545,819',
+      'M588,564 L680,590 L668,622 M634,612 L712,637 L790,653 M750,606 L744,644 M772,703 L752,792 M892,724 L880,848',
+      'M930,768 L914,850 M950,686 L962,722 M718,844 L690,958 Q684,975 668,970 L612,953 M1010,536 L1030,612 L1060,718',
+      'M1112,734 L1136,816 M1168,734 L1182,810 M1020,828 L1155,842 M1265,764 L1278,812',
+      'M1300,762 L1322,770 L1318,790 L1370,804 L1360,832 L1278,812 M1155,850 L1190,921 L1257,930 M1306,870 L1301,910',
+      'M1336,850 L1470,826 L1485,795 L1585,793 M1338,262 L1368,362 L1452,340 L1430,262 L1345,292 M1400,358 L1436,462 L1458,518',
+      'M1430,422 L1476,404 L1448,326 M1452,300 L1484,388 L1550,368 M1350,585 L1396,572 L1424,628 M1345,492 L1362,546 M1546,506 L1552,585 M1458,518 L1558,494',
+    ].join(' '),
+  },
+  { id: 'r_frn', name: '芙蓉南路', width: 38, labels: [[462, 500, -72], [402, 690, -72]], road: 'M512,360 L440,570 L388,728 L376,870' },
+  { id: 'r_ssn', name: '韶山南路', width: 38, labels: [[1562, 330, 74], [1590, 620, 90]], road: 'M1522,190 L1552,280 L1586,450 L1590,720 L1606,840' },
+  { id: 'r_mlx', name: '木莲西路', width: 30, labels: [[470, 932, 18]], road: 'M376,900 L560,962 L680,992' },
+  { id: 'r_ld', name: '林大路', width: 26, labels: [[966, 578, 74], [1007, 890, 90]], road: 'M852,360 L950,520 L998,735 L1007,990' },
+  { id: 'r_qy', name: '青园路', width: 12, labels: [[630, 495, 51], [802, 597, -22], [1010, 483, -20]], road: 'M528,404 Q560,408 578,432 L700,582 Q730,604 790,601 Q860,575 920,518 L960,498 Q1040,475 1066,436 Q1086,405 1087,360' },
+  { id: 'r_tz', name: '陶铸路', width: 13, labels: [[525, 575, 17], [690, 670, 14], [1262, 761, 0], [1462, 699, 13]], road: 'M462,554 L576,590 M566,640 L780,694 L957,726 M1160,728 Q1190,728 1215,750 Q1262,772 1308,744 Q1330,725 1350,690 Q1360,672 1390,680 L1560,722' },
+  { id: 'r_bridge', name: '林科大桥', width: 14, bridge: true, labels: [[1056, 727, 1]], road: 'M957,726 L1160,728' },
+  { id: 'r_qs', name: '求是路', width: 11, labels: [[594, 530, -73], [546, 706, -74]], road: 'M610,478 L574,598 L560,656 L530,765' },
+  { id: 'r_qx', name: '求新路', width: 9, labels: [[616, 708, -73]], road: 'M632,612 L628,656 L598,783' },
+  { id: 'r_sm', name: '树木路', width: 9, labels: [[694, 742, -80], [622, 878, -76]], road: 'M712,637 L704,682 L682,806 M642,798 L603,955' },
+  { id: 'r_cd', name: '崇德路', width: 11, labels: [[450, 746, 15], [670, 806, 15]], road: 'M390,730 L600,787 L810,844 L1000,878' },
+  { id: 'r_sr', name: '树人路', width: 9, labels: [[857, 634, -79], [821, 765, -79]], road: 'M868,576 L851,664 M782,649 L950,688 M832,707 L806,843' },
+  { id: 'r_djk', name: '大江口路', width: 9, labels: [[1183, 384, -8], [1358, 405, 72], [1470, 452, -17], [1064, 560, 78]], road: 'M1078,398 L1345,363 L1383,475 M1330,492 L1430,464 L1530,434 Q1543,432 1547,446 L1556,490 M1096,403 Q1080,440 1062,468 L1061,545 L1090,625 L1106,716' },
+  { id: 'r_bys', name: '白云山路', width: 10, labels: [[1030, 619, -17], [1172, 564, -52], [1275, 506, -13]], road: 'M992,630 L1070,606 Q1130,622 1146,598 L1190,540 Q1204,520 1235,515 L1335,491' },
+  { id: 'r_zsx', name: '樟树下路', width: 8, labels: [[1226, 452, 80]], road: 'M1214,384 L1236,514' },
+  { id: 'r_js', name: '金沙路', width: 9, labels: [[1286, 429, 70], [1335, 560, 70]], road: 'M1266,376 L1312,498 L1360,628 L1376,676' },
+  { id: 'r_yh', name: '樱花路', width: 8, labels: [[1194, 676, -30]], road: 'M1140,606 L1166,692 L1222,660' },
+  { id: 'r_jy', name: '敬业路', width: 8, labels: [[1250, 811, 16]], road: 'M1136,816 L1184,811 Q1200,794 1216,801 L1284,820 L1336,850 L1306,874' },
+  { id: 'r_qz', name: '求知路', width: 8, labels: [[1208, 861, 12]], road: 'M1184,811 Q1155,812 1155,850 L1240,868 L1306,884' },
+].map((r) => ({ kind: 'road', ...r }));
+
+// ───────────── 类别：building 为 true 的类别会自动加上"楼梯间"选项 ─────────────
+const kinds = {
+  teach: { name: '教学行政', building: true },
+  east: { name: '东园公寓', building: true },
+  west: { name: '西园公寓', building: true },
+  staff: { name: '教工住宅', building: true },
+  food: { name: '餐厅', building: true },
+  sport: { name: '运动场' },
+  water: { name: '水面泳池' },
+  scenic: { name: '景点广场' },
+  park: { name: '停车场' },
+  gate: { name: '校门' },
+  road: { name: '道路' },
+};
+
+// 排在前面的先画，后面的会盖在上面
+const places = [...roads, ...outdoor, ...teaching, ...otherBuildings, ...westDorms, ...eastDorms, ...staff, ...food];
+
+// 生成每个地点的"具体位置"选项
+for (const p of places) {
+  const options = [];
+  for (let i = 1; i <= (p.floors || 0); i++) options.push(`${i}楼`);
+  options.push(...(p.spots || []));
+  if (kinds[p.kind].building) options.push('楼梯间');
+  p.options = options;
+}
+
+// 启动时检查：id 重复会让统计混在一起，所以直接报错提醒
+const seen = new Set();
+for (const p of places) {
+  if (seen.has(p.id)) throw new Error(`地点数据里 id 重复了：${p.id}`);
+  seen.add(p.id);
+}
+
+return { kinds, places };
+})();
+  </script>
+
+  <script>
+/*
+ * 浏览器里的"小后端"：代替原来的 server.js，负责账号、举报、审核、统计。
+ * 数据存在浏览器自带的数据库 IndexedDB 里，关掉网页、重启电脑都还在；
+ * 但只存在"这台设备的这个浏览器"里，别的设备看不到。清除浏览器的网站数据会把它一起清空。
+ */
+const LocalServer = (() => {
+  // ───────────── 管理员账号 ─────────────
+  // 这里存的是密码的"指纹"（哈希），不是密码本身。
+  // 换密码：按 F12 打开控制台，输入 LocalServer.hashPassword('新密码') 回车，把得到的结果粘贴到下面
+  const ADMINS = ['wswjm', 'wsysz', 'wspyf', 'wswl', 'wswzq'];
+  const ADMIN_PASSWORD = '020741e80a36a7fd475db2d562b587b8:e3cd66640135e7a70bb29d7cb67b881090894afebdea8165a975ba0da5f22ee5';
+
+  const DAY = 24 * 60 * 60 * 1000;
+  const SESSION_DAYS = 30;
+  const MAX_FILES = 3;
+  const MAX_FILE_SIZE = 20 * 1024 * 1024;
+  const MAX_REPORTS_PER_DAY = 20;
+  const THANKS = '您的反馈已收到，感谢您为无烟校园的帮助～';
+
+  const { kinds, places } = CampusData;
+  const placeById = new Map(places.map((p) => [p.id, p]));
+
+  // ───────────── 小工具 ─────────────
+  class UserError extends Error {} // 可以直接显示给用户看的错误
+  const need = (ok, message) => {
+    if (!ok) throw new UserError(message);
+  };
+  const cleanText = (v, max) => {
+    const s = String(v ?? '').trim();
+    need([...s].length <= max, `内容太长了，最多 ${max} 个字`);
+    return s;
+  };
+  const randomHex = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+  // SHA-256 哈希算法。浏览器自带的版本在 http 网页里不能用，所以自己写一份
+  const PRIMES = [];
+  for (let n = 2; PRIMES.length < 64; n++) if (PRIMES.every((p) => n % p)) PRIMES.push(n);
+  const fraction = (x) => ((x % 1) * 2 ** 32) | 0;
+  const K = PRIMES.map((p) => fraction(Math.cbrt(p)));
+  const H = PRIMES.slice(0, 8).map((p) => fraction(Math.sqrt(p)));
+  function sha256(text) {
+    const bytes = new TextEncoder().encode(text);
+    const words = new Int32Array((((bytes.length + 8) >> 6) + 1) * 16);
+    bytes.forEach((b, i) => { words[i >> 2] |= b << (24 - (i % 4) * 8); });
+    words[bytes.length >> 2] |= 0x80 << (24 - (bytes.length % 4) * 8);
+    words[words.length - 1] = bytes.length * 8;
+    const rotate = (x, n) => (x >>> n) | (x << (32 - n));
+    const hash = [...H], w = new Int32Array(64);
+    for (let start = 0; start < words.length; start += 16) {
+      let [a, b, c, d, e, f, g, h] = hash;
+      for (let i = 0; i < 64; i++) {
+        if (i < 16) w[i] = words[start + i];
+        else {
+          const x = w[i - 15], y = w[i - 2];
+          w[i] = w[i - 16] + (rotate(x, 7) ^ rotate(x, 18) ^ (x >>> 3)) + w[i - 7] + (rotate(y, 17) ^ rotate(y, 19) ^ (y >>> 10));
+        }
+        const t1 = (h + (rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        const t2 = ((rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        [h, g, f, e, d, c, b, a] = [g, f, e, (d + t1) | 0, c, b, a, (t1 + t2) | 0];
+      }
+      [a, b, c, d, e, f, g, h].forEach((v, i) => { hash[i] = (hash[i] + v) | 0; });
+    }
+    return hash.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
+  }
+  // 密码加"盐"（随机文字）后反复哈希，只保存结果，不保存明文
+  function hashPassword(password, salt = randomHex()) {
+    let hash = salt + password;
+    for (let i = 0; i < 5000; i++) hash = sha256(salt + hash);
+    return `${salt}:${hash}`;
+  }
+  const checkPassword = (password, stored) => hashPassword(password, stored.split(':')[0]) === stored;
+
+  // ───────────── 数据库 ─────────────
+  // data 里只有一条记录 state（所有账号、举报、消息），files 里是图片和视频
+  const opening = new Promise((resolve, reject) => {
+    const q = indexedDB.open('smoke-free-campus', 1);
+    q.onupgradeneeded = () => {
+      q.result.createObjectStore('data');
+      q.result.createObjectStore('files');
+    };
+    q.onsuccess = () => resolve(q.result);
+    q.onerror = () => reject(new UserError('浏览器不允许保存数据，请关闭无痕模式，或换用 Edge、Chrome 打开'));
+  });
+  opening.catch(() => {}); // 真正用到时再提示
+
+  // 读出数据 → 执行 job → 存回去。job 里报错就全部撤销，不会只改一半
+  async function transaction(mode, job) {
+    const db = await opening;
+    return new Promise((resolve, reject) => {
+      const t = db.transaction(['data', 'files'], mode);
+      const data = t.objectStore('data');
+      let result, error;
+      const q = data.get('state');
+      q.onsuccess = () => {
+        const state = q.result || { lastId: 0, users: [], sessions: [], reports: [], messages: [] };
+        try {
+          result = job(state, t.objectStore('files'));
+          if (mode === 'readwrite') data.put(state, 'state');
+        } catch (err) {
+          error = err;
+          t.abort();
+        }
+      };
+      t.oncomplete = () => resolve(result);
+      t.onabort = () => reject(error || (t.error?.name === 'QuotaExceededError' ? new UserError('浏览器的存储空间不够了') : t.error));
+    });
+  }
+  const read = (job) => transaction('readonly', job);
+  const write = (job) => transaction('readwrite', job);
+
+  // ───────────── 登录状态 ─────────────
+  function currentAccount(state) {
+    const token = localStorage.getItem('sid');
+    const s = token && state.sessions.find((x) => x.token === token && x.expires_at > Date.now());
+    if (!s) return null;
+    if (s.admin) return ADMINS.includes(s.admin) ? { role: 'admin', name: s.admin } : null;
+    const u = state.users.find((x) => x.id === s.user_id);
+    return u ? { role: 'user', id: u.id, name: u.username, studentId: u.student_id } : null;
+  }
+  function startSession(state, { userId = null, admin = null }) {
+    const now = Date.now(), token = randomHex(), old = localStorage.getItem('sid');
+    state.sessions = state.sessions.filter((s) => s.expires_at > now && s.token !== old);
+    state.sessions.push({ token, user_id: userId, admin, expires_at: now + SESSION_DAYS * DAY });
+    localStorage.setItem('sid', token);
+  }
+  function needUser(state) {
+    const me = currentAccount(state);
+    need(me?.role === 'user', '请先登录用户账号');
+    return me;
+  }
+  function needAdmin(state) {
+    const me = currentAccount(state);
+    need(me?.role === 'admin', '只有管理员可以操作');
+    return me;
+  }
+
+  // ───────────── 图片和视频 ─────────────
+  // 看文件开头的字节判断真实类型，不相信文件名
+  async function detectType(file) {
+    const b = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+    const text = (from, to) => String.fromCharCode(...b.slice(from, to));
+    if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return ['jpg', 'image/jpeg'];
+    if (text(0, 4) === '\x89PNG') return ['png', 'image/png'];
+    if (text(0, 4) === 'GIF8') return ['gif', 'image/gif'];
+    if (text(0, 4) === 'RIFF' && text(8, 12) === 'WEBP') return ['webp', 'image/webp'];
+    if (text(0, 4) === '\x1a\x45\xdf\xa3') return ['webm', 'video/webm'];
+    if (text(4, 8) === 'ftyp' && !/^(hei|hev|mif|msf|avi)/.test(text(8, 12))) return ['mp4', 'video/mp4'];
+    return null;
+  }
+  async function prepareFiles(form) {
+    const files = form.getAll('files').filter((f) => typeof f === 'object' && f.size > 0);
+    need(files.length <= MAX_FILES, `最多上传 ${MAX_FILES} 个文件`);
+    const ready = [];
+    for (const file of files) {
+      need(file.size <= MAX_FILE_SIZE, '单个文件不能超过 20MB');
+      const type = await detectType(file);
+      need(type, '只支持 JPG、PNG、WebP、GIF 图片，或 MP4、MOV、WebM 视频');
+      ready.push({ name: `${randomHex()}.${type[0]}`, blob: new Blob([file], { type: type[1] }) });
+    }
+    return ready;
+  }
+  // 取出一个文件，变成网页能显示的临时地址
+  const urls = new Map();
+  async function fileUrl(name) {
+    if (!urls.has(name)) {
+      let q;
+      await read((state, files) => { q = files.get(name); });
+      if (!q.result) return null;
+      urls.set(name, URL.createObjectURL(q.result));
+    }
+    return urls.get(name);
+  }
+
+  // ───────────── 接口（名字和原来的 server.js 一样） ─────────────
+  const routes = {};
+  const newestFirst = (a, b) => b.created_at - a.created_at;
+  const nameOf = (state, userId) => state.users.find((u) => u.id === userId).username;
+
+  routes['GET /api/places'] = () => ({ kinds, places });
+
+  routes['GET /api/me'] = () => read((state) => {
+    const me = currentAccount(state);
+    if (!me) return { me: null };
+    if (me.role === 'admin') return { me, badge: state.reports.filter((r) => r.status === 'pending').length };
+    return { me, badge: state.messages.filter((m) => m.user_id === me.id && !m.is_read).length };
+  });
+
+  // 统计只算"审核通过"的举报
+  routes['GET /api/stats'] = () => read((state) => {
+    const since = Date.now() - 7 * DAY;
+    const byPlace = {}, byUser = new Map();
+    let total = 0, week = 0;
+    for (const r of state.reports.filter((x) => x.status === 'approved').sort((a, b) => a.created_at - b.created_at)) {
+      byUser.set(r.user_id, (byUser.get(r.user_id) || 0) + 1);
+      if (!placeById.has(r.place_id)) continue; // 地点已从地点数据里删除
+      const s = (byPlace[r.place_id] ??= { total: 0, week: 0, last: 0 });
+      s.total++;
+      total++;
+      s.last = r.created_at;
+      if (r.created_at >= since) {
+        s.week++;
+        week++;
+      }
+    }
+    const guardians = [...byUser].map(([id, n]) => ({ name: nameOf(state, id), total: n })).sort((a, b) => b.total - a.total).slice(0, 20);
+    return { total, week, byPlace, guardians };
+  });
+
+  // 某个地点的公开记录：不含学号，也不透露是哪位管理员审核的
+  routes['GET /api/places/:id/reports'] = ({ params }) => read((state) => ({
+    reports: state.reports.filter((r) => r.status === 'approved' && r.place_id === params.id).sort(newestFirst).slice(0, 100)
+      .map(({ id, user_id, spot, detail, message, files, created_at }) => ({ id, username: nameOf(state, user_id), spot, detail, message, files, created_at })),
+  }));
+
+  routes['POST /api/register'] = ({ json }) => {
+    const studentId = String(json.studentId ?? '').trim();
+    const username = String(json.username ?? '').trim().normalize('NFC');
+    const password = String(json.password ?? '');
+    need(/^20\d{6}$/.test(studentId), '学号应为 8 位数字，且以 20 开头');
+    need(username, '请填写用户名');
+    need([...username].length <= 10, '用户名不能超过 10 个字符');
+    need(!/[\s\p{C}]/u.test(username), '用户名不能包含空格或特殊控制字符');
+    need(!/^\d{8}$/.test(username), '用户名不能是 8 位数字，避免泄露学号');
+    need(!ADMINS.includes(username.toLowerCase()), '这个用户名已被使用');
+    need(password.length >= 6 && password.length <= 64, '密码长度应为 6～64 位');
+    const hash = hashPassword(password);
+    return write((state) => {
+      need(!state.users.some((u) => u.student_id === studentId), '这个学号已经注册过，请直接登录');
+      need(!state.users.some((u) => u.username.toLowerCase() === username.toLowerCase()), '这个用户名已被使用');
+      const now = Date.now(), id = ++state.lastId;
+      state.users.push({ id, student_id: studentId, username, password: hash, created_at: now, last_login: now });
+      startSession(state, { userId: id });
+    });
+  };
+
+  routes['POST /api/login'] = ({ json }) => {
+    const account = String(json.account ?? '').trim().normalize('NFC');
+    const password = String(json.password ?? '');
+    need(account && password, '请填写账号和密码');
+    return write((state) => {
+      if (ADMINS.includes(account)) {
+        need(checkPassword(password, ADMIN_PASSWORD), '账号或密码不对');
+        return startSession(state, { admin: account });
+      }
+      const user = state.users.find((u) => u.student_id === account || u.username.toLowerCase() === account.toLowerCase());
+      need(user && checkPassword(password, user.password), '账号或密码不对');
+      user.last_login = Date.now();
+      return startSession(state, { userId: user.id });
+    });
+  };
+
+  routes['POST /api/logout'] = () => write((state) => {
+    const token = localStorage.getItem('sid');
+    state.sessions = state.sessions.filter((s) => s.token !== token);
+    localStorage.removeItem('sid');
+  });
+
+  routes['POST /api/reports'] = async ({ form }) => {
+    const place = placeById.get(String(form.get('placeId')));
+    need(place, '请选择场所');
+    const spot = String(form.get('spot') || '');
+    need(!spot || place.options.includes(spot), '请重新选择具体位置');
+    const detail = cleanText(form.get('detail'), 40);
+    const message = cleanText(form.get('message'), 200);
+    const ready = await prepareFiles(form);
+    need(ready.length > 0, '请至少上传一张图片或一段视频作为证据');
+    return write((state, files) => {
+      const me = needUser(state), now = Date.now();
+      need(state.reports.filter((r) => r.user_id === me.id && r.created_at > now - DAY).length < MAX_REPORTS_PER_DAY, '今天提交得太多啦，明天再来');
+      for (const f of ready) files.put(f.blob, f.name);
+      state.reports.push({
+        id: ++state.lastId, user_id: me.id, place_id: place.id, place_name: place.name, spot, detail, message,
+        files: ready.map((f) => f.name), files_by_admin: 0,
+        status: 'pending', // pending 待审 / approved 通过 / rejected 拒绝 / revoked 撤回
+        created_at: now, reviewed_by: null, reviewed_at: null, revoked_by: null, revoked_at: null,
+      });
+    });
+  };
+
+  // "撤回后用户方无提示"：对用户只区分"审核中"和"已处理"，不暴露拒绝或撤回
+  routes['GET /api/my'] = () => read((state) => {
+    const me = needUser(state);
+    return {
+      reports: state.reports.filter((r) => r.user_id === me.id).sort(newestFirst).slice(0, 100)
+        .map((r) => ({ ...r, status: r.status === 'pending' ? 'pending' : 'done' })),
+      messages: state.messages.filter((m) => m.user_id === me.id).sort(newestFirst).slice(0, 100)
+        .map((m) => ({ ...m, place_name: state.reports.find((r) => r.id === m.report_id).place_name })),
+    };
+  });
+  routes['POST /api/my/read'] = () => write((state) => {
+    const me = needUser(state);
+    for (const m of state.messages) if (m.user_id === me.id) m.is_read = 1;
+  });
+
+  // ───────────── 管理员接口 ─────────────
+  routes['GET /api/admin/reports'] = ({ query }) => read((state) => {
+    needAdmin(state);
+    const status = query.get('status') || 'pending';
+    const counts = { pending: 0, approved: 0, rejected: 0, revoked: 0 };
+    for (const r of state.reports) counts[r.status]++;
+    const rows = state.reports.filter((r) => r.status === status).sort(newestFirst);
+    if (status === 'pending') rows.reverse(); // 待审核的先来先审
+    return {
+      counts,
+      reports: rows.slice(0, 200).map((r) => {
+        const u = state.users.find((x) => x.id === r.user_id);
+        return { ...r, username: u.username, student_id: u.student_id };
+      }),
+    };
+  });
+
+  const getReport = (state, id) => {
+    const r = state.reports.find((x) => x.id === Number(id));
+    need(r, '没有找到这条举报');
+    return r;
+  };
+
+  routes['POST /api/admin/reports/:id/approve'] = async ({ form, params }) => {
+    const ready = await prepareFiles(form);
+    return write((state, files) => {
+      const me = needAdmin(state), r = getReport(state, params.id), now = Date.now();
+      need(r.status !== 'approved', '这条已经被其他管理员通过了');
+      Object.assign(r, { status: 'approved', reviewed_by: me.name, reviewed_at: now, revoked_by: null, revoked_at: null });
+      if (ready.length) { // 管理员的图片直接覆盖用户的图片
+        for (const name of r.files) files.delete(name);
+        for (const f of ready) files.put(f.blob, f.name);
+        r.files = ready.map((f) => f.name);
+        r.files_by_admin = 1;
+      }
+      // 每条举报只发一次感谢消息（撤回后重新通过不会重复发）
+      if (!state.messages.some((m) => m.report_id === r.id)) {
+        state.messages.push({ id: ++state.lastId, user_id: r.user_id, report_id: r.id, text: THANKS, created_at: now, is_read: 0 });
+      }
+    });
+  };
+  routes['POST /api/admin/reports/:id/reject'] = ({ params }) => write((state) => {
+    const me = needAdmin(state), r = getReport(state, params.id);
+    need(r.status === 'pending', '这条已经被其他管理员处理了');
+    Object.assign(r, { status: 'rejected', reviewed_by: me.name, reviewed_at: Date.now() });
+  });
+  routes['POST /api/admin/reports/:id/revoke'] = ({ params }) => write((state) => {
+    const me = needAdmin(state), r = getReport(state, params.id);
+    need(r.status === 'approved', '只能撤回已通过的举报');
+    Object.assign(r, { status: 'revoked', revoked_by: me.name, revoked_at: Date.now() });
+  });
+
+  routes['GET /api/admin/users'] = () => read((state) => {
+    needAdmin(state);
+    const online = new Set(state.sessions.filter((s) => s.expires_at > Date.now()).map((s) => s.user_id));
+    const users = state.users.map((u) => ({
+      student_id: u.student_id, username: u.username, created_at: u.created_at, last_login: u.last_login,
+      logged_in: online.has(u.id), reports: state.reports.filter((r) => r.user_id === u.id).length,
+    })).sort((a, b) => b.logged_in - a.logged_in || b.last_login - a.last_login);
+    return { total: users.length, loggedIn: users.filter((u) => u.logged_in).length, users };
+  });
+
+  // ───────────── 入口：根据网址找到对应的接口并执行 ─────────────
+  async function request(method, address, { json = {}, form = null } = {}) {
+    const [pathname, search = ''] = address.split('?');
+    const parts = pathname.split('/');
+    for (const [key, handler] of Object.entries(routes)) {
+      const [m, pattern] = key.split(' ');
+      const want = pattern.split('/'), params = {};
+      if (m !== method || want.length !== parts.length) continue;
+      if (!want.every((w, i) => (w[0] === ':' ? ((params[w.slice(1)] = parts[i]), true) : w === parts[i]))) continue;
+      try {
+        return (await handler({ json, form, params, query: new URLSearchParams(search) })) || {};
+      } catch (err) {
+        if (err instanceof UserError) throw err;
+        console.error(err);
+        throw new Error('出错了，请刷新网页再试');
+      }
+    }
+    throw new Error('没有这个接口');
+  }
+
+  return { request, fileUrl, hashPassword, sha256 };
+})();
+  </script>
+
+  <script>
+/*
+ * 地图：根据 CampusData 的数据画出每个场所，负责拖动、缩放、点击和冒烟效果。
+ * 对外提供 CampusMap.init / setStats / focus / clearSelection
+ */
+const CampusMap = (() => {
+  const NS = 'http://www.w3.org/2000/svg';
+  const WORLD = { x: 350, y: 165, w: 1300, h: 840 };
+  const MAX_K = 7;
+
+  // 校园绿地的轮廓
+  const LAND = [
+    'M478,404 L540,404 Q566,412 582,432 L702,580 Q730,602 790,600 Q860,574 920,516 L960,496 Q1040,472 1064,436 Q1082,408 1085,396'
+    + ' L1220,376 L1216,346 L1242,348 L1250,371 L1345,356 L1322,262 L1500,216 L1535,250 L1580,440 L1580,740 L1572,790 L1482,796 L1470,826'
+    + ' L1350,852 Q1356,900 1324,960 L1322,972 Q1300,984 1280,982 L1212,972 L1200,938 L1165,880 L1150,842 L1008,826 L1008,992 L690,992 L372,900 L372,735 Z',
+  ];
+
+  let svg, world, smokeLayer, onPick;
+  let view = { x: 0, y: 0, k: 1 };
+  let selectedId = null;
+  const items = new Map(); // id → { place, el, anchor }
+  const labels = [];       // { el, minK }
+
+  const el = (tag, attrs = {}, parent) => {
+    const node = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    if (parent) parent.append(node);
+    return node;
+  };
+
+  // 计算形状的外框，用来放文字和烟雾
+  function boxOf(shape) {
+    if (!shape.points) return { cx: shape.x, cy: shape.y, w: shape.w, top: shape.y - shape.h / 2 };
+    const pts = shape.points.split(' ').map((p) => p.split(',').map(Number));
+    const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    // L 形、U 形楼的正中间可能是空地，所以在楼内取点，找离墙最远的位置
+    const midX = (x0 + x1) / 2, midY = (y0 + y1) / 2;
+    let best = { cx: midX, cy: midY, score: -Infinity };
+    for (let i = 1; i < 24; i++) {
+      for (let j = 1; j < 24; j++) {
+        const x = x0 + ((x1 - x0) * i) / 24, y = y0 + ((y1 - y0) * j) / 24;
+        if (!isInside(pts, x, y)) continue;
+        const score = distanceToEdge(pts, x, y) - 0.08 * Math.hypot(x - midX, y - midY);
+        if (score > best.score) best = { cx: x, cy: y, score };
+      }
+    }
+    let top = best.cy;
+    while (top > y0 && isInside(pts, best.cx, top - 1)) top--;
+    return { cx: best.cx, cy: best.cy, w: x1 - x0, top };
+  }
+  function isInside(pts, x, y) {
+    let inside = false;
+    pts.forEach(([ax, ay], i) => {
+      const [bx, by] = pts[(i + 1) % pts.length];
+      if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+    });
+    return inside;
+  }
+  function distanceToEdge(pts, x, y) {
+    return Math.min(...pts.map(([ax, ay], i) => {
+      const [bx, by] = pts[(i + 1) % pts.length];
+      const t = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+      return Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay));
+    }));
+  }
+
+  function addLabel(parent, text, x, y, rot, minK, cls = '') {
+    const t = el('text', { x, y, class: 'label ' + cls }, parent);
+    if (rot) t.setAttribute('transform', `rotate(${rot} ${x} ${y})`);
+    t.textContent = text;
+    labels.push({ el: t, minK });
+  }
+
+  const ICONS = {
+    park: 'P',
+    gate: '门',
+    food: '食',
+    scenic: '景',
+  };
+
+  function drawPlace(place, layers) {
+    const isRoad = place.kind === 'road';
+    const g = el('g', { class: `place k-${place.kind}`, 'data-id': place.id }, isRoad ? layers.roads : layers.places);
+    if (place.plaza) g.classList.add('plaza');
+    if (place.track) g.classList.add('track');
+    if (place.bridge) g.classList.add('bridge');
+    el('title', {}, g).textContent = place.name;
+    let anchor;
+
+    if (isRoad) {
+      const line = el('path', { d: place.road, class: 'road', 'stroke-width': place.width }, g);
+      const first = place.labels[0];
+      if (first) anchor = { x: first[0], y: first[1] };
+      else {
+        const p = line.getPointAtLength(line.getTotalLength() / 2);
+        anchor = { x: p.x, y: p.y };
+      }
+      for (const [x, y, rot] of place.labels) {
+        addLabel(layers.roadLabels, place.name, x, y, rot, place.width >= 20 ? 0.7 : place.width >= 11 ? 1.5 : 2, 'road-label');
+      }
+    } else if (place.point) {
+      const [x, y] = place.point;
+      const pin = el('g', { class: 'pin', style: `--px:${x}px;--py:${y}px` }, g);
+      el('circle', { r: 14, class: 'hit' }, pin); // 看不见的大圆，手指更容易点中
+      el('circle', { r: 8, class: 'dot' }, pin);
+      el('text', { class: 'pin-text' }, pin).textContent = ICONS[place.kind];
+      if (place.kind !== 'park') {
+        const t = el('text', { class: 'pin-name', y: 17 }, pin);
+        t.textContent = place.name;
+        labels.push({ el: t, minK: place.kind === 'gate' ? 1 : 2 });
+      }
+      anchor = { x, y, smokeY: y - 8 };
+    } else {
+      for (const s of place.shapes) {
+        if (s.points) el('polygon', { points: s.points, class: 'shape' }, g);
+        else {
+          const attrs = { x: s.x - s.w / 2, y: s.y - s.h / 2, width: s.w, height: s.h, rx: s.r, transform: `rotate(${s.rot} ${s.x} ${s.y})` };
+          el('rect', { ...attrs, class: 'shape' }, g);
+          if (place.track) {
+            el('rect', { ...attrs, x: attrs.x + 7, y: attrs.y + 7, width: s.w - 14, height: s.h - 14, rx: s.r - 6, class: 'infield' }, g);
+          }
+        }
+      }
+      const main = place.shapes[Math.floor((place.shapes.length - 1) / 2)];
+      const box = boxOf(main);
+      anchor = { x: box.cx, y: box.cy, smokeY: box.top }; // 烟从楼顶冒出来，不挡楼名
+      // 放大到文字差不多放得进形状时才显示，避免挤成一团
+      const text = place.name.replace(/（.*?）/, '');
+      const minK = Math.min(4, Math.max(0.8, (text.length * 12) / (box.w * (main.points ? 1.35 : 1.05))));
+      const upright = place.track || !main.rot || main.w < main.h;
+      addLabel(layers.labels, text, box.cx, box.cy, upright ? 0 : main.rot, minK, `on-${place.kind}`);
+    }
+    items.set(place.id, { place, el: g, anchor });
+  }
+
+  // ───────────── 视角：平移和缩放 ─────────────
+  function size() {
+    const r = svg.getBoundingClientRect();
+    return { w: r.width, h: r.height, left: r.left, top: r.top };
+  }
+  const fitK = () => {
+    const s = size();
+    return Math.min(s.w / WORLD.w, s.h / WORLD.h);
+  };
+  function apply() {
+    const s = size();
+    view.k = Math.min(MAX_K, Math.max(fitK() * 0.9, view.k));
+    // 限制拖动范围：地图至少有一部分留在屏幕中央附近
+    const cx = (s.w / 2 - view.x) / view.k, cy = (s.h / 2 - view.y) / view.k;
+    const nx = Math.min(WORLD.x + WORLD.w, Math.max(WORLD.x, cx));
+    const ny = Math.min(WORLD.y + WORLD.h, Math.max(WORLD.y, cy));
+    view.x += (cx - nx) * view.k;
+    view.y += (cy - ny) * view.k;
+    world.setAttribute('transform', `translate(${view.x} ${view.y}) scale(${view.k})`);
+    if (apply.lastK !== view.k) {
+      apply.lastK = view.k;
+      svg.style.setProperty('--k', view.k);
+      svg.style.setProperty('--pin', Math.min(1.15, 1 / view.k));
+      for (const l of labels) l.el.classList.toggle('show', view.k >= l.minK);
+    }
+  }
+  function centerOn(x, y, k) {
+    const s = size();
+    view = { k, x: s.w / 2 - x * k, y: s.h / 2 - y * k };
+  }
+  function zoomAt(px, py, factor) {
+    const k = Math.min(MAX_K, Math.max(fitK() * 0.9, view.k * factor));
+    view.x = px - ((px - view.x) / view.k) * k;
+    view.y = py - ((py - view.y) / view.k) * k;
+    view.k = k;
+    apply();
+  }
+  let animation = 0;
+  function flyTo(x, y, k, offsetY = 0) {
+    cancelAnimationFrame(animation);
+    const s = size();
+    const from = { k: view.k, x: (s.w / 2 - view.x) / view.k, y: (s.h / 2 - view.y) / view.k };
+    const to = { k, x, y: y + offsetY / k };
+    const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+    const start = performance.now();
+    const step = (now) => {
+      const t = time ? Math.min(1, Math.max(0, (now - start) / time)) : 1;
+      const e = 1 - (1 - t) ** 3;
+      centerOn(from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e, from.k + (to.k - from.k) * e);
+      apply();
+      if (t < 1) animation = requestAnimationFrame(step);
+    };
+    animation = requestAnimationFrame(step);
+  }
+  const showAll = () => flyTo(WORLD.x + WORLD.w / 2, WORLD.y + WORLD.h / 2, fitK());
+
+  // ───────────── 手势：单指拖动、双指缩放、点击 ─────────────
+  function placeAt(x, y) {
+    // 先看手指正下方；没有点中楼的话，再找周围一小圈，方便点小楼
+    let road = null;
+    for (const [dx, dy] of [[0, 0], [0, -9], [9, 0], [0, 9], [-9, 0]]) {
+      const id = document.elementFromPoint(x + dx, y + dy)?.closest?.('#map [data-id]')?.dataset.id;
+      if (!id) continue;
+      if (items.get(id).place.kind !== 'road') return road && dx + dy !== 0 ? road : id;
+      road ??= id;
+    }
+    return road;
+  }
+  function bindGestures() {
+    const fingers = new Map();
+    let moved = false, last = null;
+    const middle = () => {
+      const p = [...fingers.values()];
+      const x = p.reduce((a, b) => a + b.x, 0) / p.length, y = p.reduce((a, b) => a + b.y, 0) / p.length;
+      return { x, y, d: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) : 0 };
+    };
+    svg.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      cancelAnimationFrame(animation);
+      if (fingers.size === 0) moved = false;
+      else moved = true;
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+      svg.setPointerCapture(e.pointerId);
+      last = middle();
+    });
+    svg.addEventListener('pointermove', (e) => {
+      const f = fingers.get(e.pointerId);
+      if (!f) return;
+      f.x = e.clientX;
+      f.y = e.clientY;
+      if (!moved && Math.hypot(f.x - f.sx, f.y - f.sy) < 7) return;
+      moved = true;
+      svg.classList.add('dragging');
+      const now = middle(), s = size();
+      view.x += now.x - last.x;
+      view.y += now.y - last.y;
+      if (now.d && last.d) zoomAt(now.x - s.left, now.y - s.top, now.d / last.d);
+      else apply();
+      last = now;
+    });
+    const end = (e) => {
+      if (!fingers.delete(e.pointerId)) return;
+      if (fingers.size) last = middle();
+      else {
+        svg.classList.remove('dragging');
+        if (e.type === 'pointerup' && !moved) {
+          const id = placeAt(e.clientX, e.clientY);
+          onPick(id);
+        }
+      }
+    };
+    svg.addEventListener('pointerup', end);
+    svg.addEventListener('pointercancel', end);
+    svg.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const s = size();
+      zoomAt(e.clientX - s.left, e.clientY - s.top, Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016)));
+    }, { passive: false });
+    const zoomButton = (factor) => () => {
+      const s = size();
+      zoomAt(s.w / 2, s.h / 2, factor);
+    };
+    document.getElementById('zoom-in').onclick = zoomButton(1.5);
+    document.getElementById('zoom-out').onclick = zoomButton(1 / 1.5);
+    document.getElementById('zoom-all').onclick = showAll;
+    new ResizeObserver(() => size().w && apply()).observe(svg);
+  }
+
+  // ───────────── 冒烟：近 7 天有举报就冒烟，达到 3 起就着火 ─────────────
+  function setStats(byPlace) {
+    smokeLayer.replaceChildren();
+    for (const [id, s] of Object.entries(byPlace)) {
+      const item = items.get(id);
+      if (!item || !s.week) continue;
+      const g = el('g', { class: 'smoke', style: `--px:${item.anchor.x}px;--py:${item.anchor.smokeY ?? item.anchor.y}px` }, smokeLayer);
+      const puffs = Math.min(5, 2 + s.week);
+      for (let i = 0; i < puffs; i++) {
+        el('circle', { r: 5.5, cx: (i % 2 ? 2.5 : -2.5), style: `animation-delay:${(-3 * i) / puffs}s` }, g);
+      }
+      if (s.week >= 3) {
+        const fire = el('g', { class: 'fire' }, g);
+        el('path', { d: 'M0,5C-7,5 -9,-1 -6,-6C-5,-3 -4,-3 -3,-5C-3,-10 0,-12 1,-16C3,-11 8,-7 8,-1C8,3 5,5 0,5Z', fill: '#ff5a2b' }, fire);
+        el('path', { d: 'M0,5C-4,5 -5,1 -3,-2C-2,0 -1,-1 0,-6C2,-3 4,-1 4,1C4,4 2,5 0,5Z', fill: '#ffd04a' }, fire);
+      }
+    }
+  }
+
+  function select(id) {
+    if (selectedId) items.get(selectedId)?.el.classList.remove('selected');
+    selectedId = id;
+    if (id) items.get(id).el.classList.add('selected');
+  }
+
+  return {
+    init(places, pick) {
+      onPick = pick;
+      svg = document.getElementById('map');
+      world = el('g', {}, svg);
+      for (const d of LAND) el('path', { d, class: 'land' }, world);
+      const layers = {};
+      for (const name of ['roads', 'roadLabels', 'places', 'labels']) layers[name] = el('g', {}, world);
+      layers.roadLabels.classList.add('no-touch');
+      layers.labels.classList.add('no-touch');
+      smokeLayer = el('g', { class: 'no-touch' }, world);
+      for (const p of places) drawPlace(p, layers);
+      bindGestures();
+      // 电脑上显示全图；手机屏幕窄，先放大一些再让用户拖动
+      const s = size();
+      if (s.w < 700) centerOn(840, 700, Math.max(0.75, s.h / WORLD.h));
+      else centerOn(WORLD.x + WORLD.w / 2, WORLD.y + WORLD.h / 2, fitK());
+      apply();
+    },
+    setStats,
+    clearSelection: () => select(null),
+    focus(id, fly) {
+      const item = items.get(id);
+      if (!item) return;
+      select(id);
+      const phone = size().w < 700;
+      if (fly || phone) flyTo(item.anchor.x, item.anchor.y, fly ? Math.max(view.k, phone ? 1.7 : 2.2) : view.k, phone ? size().h * 0.27 : 0);
+    },
+  };
+})();
+  </script>
+  
+  <script>
+/*
+ * 页面逻辑：登录注册、场所面板、举报、排行榜、抽签、个人中心、管理后台。
+ */
+const $ = (id) => document.getElementById(id);
+
+// 创建网页元素的小工具：h('button', { class: 'x', onclick: fn }, '文字')
+// 文字都按纯文本插入，用户写的内容不会被当成代码执行（防 XSS）
+function h(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith('on')) node[k] = v;
+    else node.setAttribute(k, v === true ? '' : v);
+  }
+  node.append(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+  return node;
+}
+
+// 请求"小后端" LocalServer（在上面那段代码里）
+const api = (url, { method = 'GET', json, form } = {}) => LocalServer.request(method, url, { json, form });
+const post = (url, json = {}) => api(url, { method: 'POST', json });
+
+let me = null, badge = 0;
+let kinds = {}, places = [];
+const placeById = new Map();
+let stats = { total: 0, week: 0, byPlace: {}, guardians: [] };
+let openPlaceId = null;
+let returnToPlace = null; // 登录后回到刚才的场所
+
+const pad = (n) => String(n).padStart(2, '0');
+function formatTime(ms) {
+  if (!ms) return '—';
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+const whereText = (r) => [r.place_name, r.spot, r.detail].filter(Boolean).join(' · ');
+
+// 回到地图并打开某个场所。先切换页面再定位，否则地图还没显示、算不出位置
+function goToPlace(id, options) {
+  location.hash = '#/map';
+  route();
+  openPlace(id, options);
+}
+
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2800);
+}
+
+// 弹窗。返回 Promise，结果是用户点的按钮的 value；按 Esc 得到空字符串
+function ask({ title, text, buttons }) {
+  const d = $('dialog');
+  d.returnValue = '';
+  d.replaceChildren(h('form', { method: 'dialog' },
+    title && h('h2', {}, title),
+    h('p', {}, text),
+    h('div', { class: 'row' }, buttons.map((b) => h('button', { class: b.main ? 'btn main' : 'btn', value: b.value }, b.label)))));
+  d.showModal();
+  return new Promise((resolve) => d.addEventListener('close', () => resolve(d.returnValue), { once: true }));
+}
+
+// 按钮点击后先禁用，避免重复提交
+async function busy(button, text, job) {
+  const old = button.textContent;
+  button.disabled = true;
+  button.textContent = text;
+  try {
+    return await job();
+  } finally {
+    button.disabled = false;
+    button.textContent = old;
+  }
+}
+
+// ═════════════ 选择图片（举报和审核共用） ═════════════
+// 照片先在手机上缩小再上传：省流量，也会去掉照片里的拍摄位置信息
+async function shrinkImage(file) {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = h('canvas', { width: Math.round(img.naturalWidth * scale), height: Math.round(img.naturalHeight * scale) });
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.85));
+    if (!blob) throw new Error();
+    return new File([blob], 'photo.jpg', { type: 'image/jpeg' });
+  } catch {
+    throw new Error('这张图片打不开，请换成 JPG 或 PNG 格式');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+function filePicker(label, hint) {
+  let files = [];
+  const list = h('div', { class: 'thumbs' });
+  const input = h('input', {
+    type: 'file', multiple: true, accept: 'image/*,video/mp4,video/quicktime,video/webm',
+    onchange: async () => {
+      const picked = [...input.files];
+      input.value = '';
+      for (const f of picked) {
+        if (files.length >= 3) {
+          toast('最多选 3 个文件');
+          break;
+        }
+        try {
+          const ready = await shrinkImage(f);
+          if (ready.size > 20 * 1024 * 1024) throw new Error('单个文件不能超过 20MB');
+          files.push(ready);
+        } catch (err) {
+          toast(err.message);
+        }
+      }
+      draw();
+    },
+  });
+  const draw = () => list.replaceChildren(...files.map((f, i) => {
+    const url = URL.createObjectURL(f);
+    const media = f.type.startsWith('video/')
+      ? h('video', { src: url, muted: true, playsinline: true })
+      : h('img', { src: url, alt: `已选图片 ${i + 1}` });
+    return h('div', { class: 'thumb' }, media, h('button', {
+      type: 'button', 'aria-label': '移除',
+      onclick: () => {
+        files = files.filter((x) => x !== f);
+        draw();
+      },
+    }, '×'));
+  }));
+  const node = h('div', { class: 'picker' }, h('label', { class: 'btn pick' }, label, input), hint && h('small', {}, hint), list);
+  return { node, get files() { return files; } };
+}
+// 图片存在浏览器数据库里，要先取出来才能显示；点图片可以看大图
+function mediaList(files) {
+  return h('div', { class: 'media' }, files.map((name) => {
+    const isVideo = /\.(mp4|webm)$/.test(name);
+    const node = isVideo
+      ? h('video', { controls: true, playsinline: true, preload: 'metadata' })
+      : h('img', { alt: '举报图片' });
+    LocalServer.fileUrl(name).then((url) => { if (url) node.src = url; }).catch((err) => toast(err.message));
+    if (isVideo) return node;
+    return h('button', {
+      class: 'zoomable', 'aria-label': '查看大图',
+      onclick: () => ask({ text: [h('img', { src: node.src, alt: '举报图片', class: 'big' })], buttons: [{ label: '关闭', value: 'ok', main: true }] }),
+    }, node);
+  }));
+}
+
+// ═════════════ 导航 ═════════════
+function drawNav() {
+  const now = location.hash.split('/')[1] || 'map';
+  const link = (id, text, count) => h('a', { href: `#/${id}`, class: now === id ? 'on' : null, 'aria-current': now === id ? 'page' : null },
+    text, count ? h('b', {}, count > 99 ? '99+' : String(count)) : null);
+  $('nav').replaceChildren(...[
+    link('map', '地图'),
+    link('rank', '排行榜'),
+    link('draw', '抽签'),
+    me?.role === 'admin' && link('admin', '审核', badge),
+    me ? link('me', '我的', me.role === 'user' ? badge : 0) : link('login', '登录'),
+  ].filter(Boolean));
+}
+async function refreshMe() {
+  ({ me, badge = 0 } = await api('/api/me'));
+  drawNav();
+}
+async function refreshStats() {
+  stats = await api('/api/stats');
+  CampusMap.setStats(stats.byPlace);
+  $('counter').replaceChildren(
+    h('span', {}, '总吸烟数'), h('strong', {}, String(stats.total)), h('small', {}, `近 7 天 ${stats.week} 起`));
+}
+
+// ═════════════ 场所面板 ═════════════
+function closePanel() {
+  openPlaceId = null;
+  $('panel').hidden = true;
+  CampusMap.clearSelection();
+}
+function openPlace(id, { tab = 'view', fly = false } = {}) {
+  const place = placeById.get(id);
+  if (!place) return closePanel();
+  openPlaceId = id;
+  const s = stats.byPlace[id] || { total: 0, week: 0, last: 0 };
+  const cleanDays = s.last ? Math.floor((Date.now() - s.last) / 86400000) : null;
+  const body = h('div', { class: 'panel-body' });
+  const tabs = { view: h('button', { onclick: () => show('view') }, '查看记录'), report: h('button', { onclick: () => show('report') }, '我要举报') };
+  const show = (name) => {
+    for (const [k, b] of Object.entries(tabs)) b.setAttribute('aria-pressed', String(k === name));
+    body.replaceChildren();
+    if (name === 'view') drawRecords(place, body);
+    else drawReportForm(place, body);
+  };
+  $('panel').replaceChildren(
+    h('div', { class: 'panel-head' },
+      h('div', {},
+        h('h2', {}, place.name),
+        h('p', {}, [kinds[place.kind].name, place.floors && `共 ${place.floors} 层`, place.note].filter(Boolean).join(' · '))),
+      h('button', { class: 'close', 'aria-label': '关闭', onclick: closePanel }, '×')),
+    h('dl', { class: 'facts' },
+      h('div', {}, h('dt', {}, '吸烟举报数'), h('dd', {}, String(s.total))),
+      h('div', { class: s.week ? 'hot' : null }, h('dt', {}, '近 7 天'), h('dd', {}, String(s.week))),
+      h('div', {}, h('dt', {}, '连续无烟'), h('dd', {}, cleanDays === null ? '无记录' : `${cleanDays} 天`))),
+    h('div', { class: 'tabs' }, tabs.view, tabs.report),
+    body);
+  $('panel').hidden = false;
+  $('panel').scrollTop = 0;
+  CampusMap.focus(id, fly);
+  show(tab);
+}
+
+async function drawRecords(place, body) {
+  body.replaceChildren(h('p', { class: 'empty' }, '正在加载…'));
+  let reports;
+  try {
+    ({ reports } = await api(`/api/places/${place.id}/reports`));
+  } catch (err) {
+    body.replaceChildren(h('p', { class: 'empty' }, err.message));
+    return;
+  }
+  if (openPlaceId !== place.id) return;
+  if (!reports.length) {
+    body.replaceChildren(h('p', { class: 'empty' }, '这里还没有吸烟记录，空气不错。'));
+    return;
+  }
+  body.replaceChildren(...reports.map((r) => h('article', { class: 'record' },
+    h('header', {}, h('b', {}, r.username), h('time', {}, formatTime(r.created_at))),
+    (r.spot || r.detail) && h('p', { class: 'where' }, [r.spot, r.detail].filter(Boolean).join(' · ')),
+    r.message && h('p', {}, r.message),
+    mediaList(r.files))));
+}
+
+function drawReportForm(place, body) {
+  if (me?.role === 'admin') {
+    body.replaceChildren(h('p', { class: 'empty' }, '管理员账号只负责审核，举报请使用用户账号。'));
+    return;
+  }
+  if (!me) {
+    body.replaceChildren(h('div', { class: 'empty' },
+      h('p', {}, '登录后才能提交举报，浏览不受影响。'),
+      h('button', { class: 'btn main', onclick: () => { returnToPlace = place.id; location.hash = '#/login'; } }, '去登录')));
+    return;
+  }
+  const picker = filePicker('选择图片或视频', '必填，最多 3 个。请拍清场所和吸烟行为。');
+  const detail = h('input', { name: 'detail', maxlength: 40, placeholder: '如：东侧走廊尽头' });
+  const message = h('textarea', { name: 'message', maxlength: 200, rows: 3, placeholder: '想补充的情况' });
+  const submit = h('button', { class: 'btn main wide' }, '提交举报');
+  const form = h('form', {
+    onsubmit: async (e) => {
+      e.preventDefault();
+      if (!picker.files.length) return toast('请先选择图片或视频作为证据');
+      const spot = form.querySelector('input[name=spot]:checked')?.value || '';
+      const chosen = [place.name, spot, detail.value.trim()].filter(Boolean).join(' ');
+      const answer = await ask({
+        text: ['请确认场所正确（', h('mark', {}, chosen), '），该人在该场所存在公共场合吸烟行为。'],
+        buttons: [{ label: '还需改改', value: 'no' }, { label: '确认', value: 'yes', main: true }],
+      });
+      if (answer !== 'yes') return;
+      const data = new FormData();
+      data.set('placeId', place.id);
+      data.set('spot', spot);
+      data.set('detail', detail.value);
+      data.set('message', message.value);
+      for (const f of picker.files) data.append('files', f);
+      try {
+        await busy(submit, '正在提交…', () => api('/api/reports', { method: 'POST', form: data }));
+      } catch (err) {
+        return toast(err.message);
+      }
+      await ask({ title: '感谢您的反馈', text: '管理员审核通过后会公示，并计入统计。', buttons: [{ label: '好的', value: 'ok', main: true }] });
+      if (openPlaceId === place.id) openPlace(place.id);
+    },
+  },
+  place.options.length > 0 && h('fieldset', {},
+    h('legend', {}, '具体位置'),
+    h('div', { class: 'chips' }, place.options.map((o) => h('label', {}, h('input', { type: 'radio', name: 'spot', value: o }), h('span', {}, o))))),
+  h('label', { class: 'field' }, h('span', {}, '补充位置（选填）'), detail),
+  h('div', { class: 'field' }, h('span', {}, '证据'), picker.node),
+  h('label', { class: 'field' }, h('span', {}, '留言（选填）'), message),
+  submit);
+  body.replaceChildren(form);
+}
+
+// ═════════════ 搜索 ═════════════
+function bindSearch() {
+  const input = $('search'), list = $('search-list');
+  const pick = (id) => {
+    input.value = '';
+    list.hidden = true;
+    input.blur();
+    openPlace(id, { fly: true });
+  };
+  const draw = () => {
+    const q = input.value.trim().toLowerCase();
+    const found = !q ? [] : places.filter((p) => [p.name, p.note, ...(p.spots || [])].join(' ').toLowerCase().includes(q)).slice(0, 8);
+    list.hidden = !q;
+    list.replaceChildren(...(found.length
+      ? found.map((p) => h('li', {}, h('button', { onclick: () => pick(p.id) }, p.name, h('small', {}, kinds[p.kind].name))))
+      : [h('li', { class: 'none' }, '没有找到这个场所')]));
+  };
+  input.oninput = draw;
+  input.onfocus = draw;
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') list.querySelector('button')?.click();
+    if (e.key === 'Escape') list.hidden = true;
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (!e.target.closest('.search')) list.hidden = true;
+  });
+}
+
+// ═════════════ 登录与注册 ═════════════
+function loginView(root) {
+  let mode = 'login';
+  const draw = () => {
+    const isNew = mode === 'register';
+    const field = (label, props, hint) => h('label', { class: 'field' }, h('span', {}, label), h('input', { required: true, ...props }), hint && h('small', {}, hint));
+    const error = h('p', { class: 'error', role: 'alert' });
+    const submit = h('button', { class: 'btn main wide' }, isNew ? '注册并登录' : '登录');
+    const form = h('form', {
+      onsubmit: async (e) => {
+        e.preventDefault();
+        error.textContent = '';
+        const data = Object.fromEntries(new FormData(form));
+        if (isNew) {
+          if (!/^20\d{6}$/.test(data.studentId.trim())) return (error.textContent = '学号应为 8 位数字，且以 20 开头');
+          if ([...data.username.trim()].length > 10) return (error.textContent = '用户名不能超过 10 个字符');
+          if (data.password !== data.again) return (error.textContent = '两次输入的密码不一样');
+        }
+        try {
+          await busy(submit, '请稍候…', () => post(isNew ? '/api/register' : '/api/login', data));
+          await refreshMe();
+          toast(`欢迎，${me.name}`);
+          const back = returnToPlace;
+          returnToPlace = null;
+          if (back && me.role === 'user') goToPlace(back, { tab: 'report', fly: true });
+          else location.hash = me.role === 'admin' ? '#/admin' : '#/map';
+        } catch (err) {
+          error.textContent = err.message;
+        }
+      },
+    },
+    isNew ? [
+      field('学号', { name: 'studentId', inputmode: 'numeric', maxlength: 8, autocomplete: 'off', placeholder: '20 开头的 8 位数字' }, '其余用户无法查看您的学号'),
+      field('用户名', { name: 'username', maxlength: 20, autocomplete: 'username', placeholder: '不超过 10 个字符' }, '用户名其余用户可见，可不实名'),
+      field('密码', { name: 'password', type: 'password', minlength: 6, maxlength: 64, autocomplete: 'new-password' }, '至少 6 位'),
+      field('再输一次密码', { name: 'again', type: 'password', maxlength: 64, autocomplete: 'new-password' }),
+      h('p', { class: 'note' }, '用户名会与学号绑定，注册后不可修改。'),
+    ] : [
+      field('学号或用户名', { name: 'account', autocomplete: 'username' }, '管理员请填写管理员账号名'),
+      field('密码', { name: 'password', type: 'password', autocomplete: 'current-password' }),
+    ],
+    error, submit);
+    const tab = (id, text) => h('button', { 'aria-pressed': String(mode === id), onclick: () => { mode = id; draw(); } }, text);
+    root.replaceChildren(h('div', { class: 'card narrow' },
+      h('img', { src: document.querySelector('link[rel=icon]').href, alt: '', width: 72, height: 72, class: 'hero-logo' }),
+      h('div', { class: 'tabs' }, tab('login', '登录'), tab('register', '注册')),
+      form,
+      h('a', { class: 'plain', href: '#/map' }, '先不登录，随便看看')));
+  };
+  draw();
+}
+
+// ═════════════ 排行榜：每一条都是一根烟，举报越多烟越长 ═════════════
+async function rankView(root) {
+  await refreshStats();
+  let range = 'total';
+  const draw = () => {
+    const rows = Object.entries(stats.byPlace)
+      .map(([id, s]) => ({ place: placeById.get(id), n: s[range] }))
+      .filter((r) => r.place && r.n > 0)
+      .sort((a, b) => b.n - a.n || a.place.name.localeCompare(b.place.name, 'zh'));
+    const max = rows[0]?.n || 1;
+    const tab = (id, text) => h('button', { 'aria-pressed': String(range === id), onclick: () => { range = id; draw(); } }, text);
+    let rank = 0;
+    root.replaceChildren(
+      h('h1', {}, '吸烟排行榜'),
+      h('p', { class: 'lead' }, '按审核通过的举报数从高到低排列。上榜不光彩，烟越长越丢人。'),
+      h('div', { class: 'tabs' }, tab('total', '全部'), tab('week', '近 7 天')),
+      rows.length ? h('ol', { class: 'rank' }, rows.map((r, i) => {
+        if (i === 0 || r.n !== rows[i - 1].n) rank = i + 1; // 数量相同则名次并列
+        return h('li', {}, h('button', { onclick: () => goToPlace(r.place.id, { fly: true }) },
+          h('span', { class: 'no' }, String(rank)),
+          h('span', { class: 'name' }, r.place.name),
+          h('span', { class: 'num' }, `${r.n} 人次`),
+          h('span', { class: 'cig', style: `--len:${(r.n / max) * 100}%` }, h('i'))));
+      })) : h('p', { class: 'empty card' }, range === 'week' ? '近 7 天没有吸烟记录，继续保持。' : '榜单是空的，这是最好的榜单。'),
+      h('h2', {}, '无烟卫士榜'),
+      h('p', { class: 'lead' }, '感谢这些同学，数字是通过审核的举报数。'),
+      stats.guardians.length
+        ? h('ol', { class: 'guardians' }, stats.guardians.map((g) => h('li', {}, h('span', {}, g.name), h('b', {}, String(g.total)))))
+        : h('p', { class: 'empty card' }, '虚位以待。'));
+  };
+  draw();
+}
+
+// ═════════════ 抽签 ═════════════
+const LOTS = [
+  ['上上签', '今天的空气归你，深呼吸一次试试。'],
+  ['上上签', '楼梯间适合爬楼，不适合腾云驾雾。'],
+  ['上签', '林科大的树一直在认真造氧，别拆它们的台。'],
+  ['上签', '想抽一口的时候，先喝一口水。'],
+  ['上签', '省下一包烟，食堂能加好几次鸡腿。'],
+  ['中签', '烟灰不是肥料，植物园的花让我转告你。'],
+  ['中签', '你吐的不是烟圈，是室友的白眼。'],
+  ['中签', '打火机的正确用途是点生日蜡烛。'],
+  ['中签', '同学，这里没有信号塔，不需要发送烟雾信号。'],
+  ['下签', '今日不宜点火，宜散步、宜早睡、宜去图书馆。'],
+  ['下签', '烟瘾只持续几分钟，去操场走半圈它就追不上你了。'],
+  ['劝烟签', '开口模板：“同学你好，这里禁烟，麻烦掐一下，谢谢。”'],
+  ['劝烟签', '劝不动别硬劝，注意安全，回来点开地图告诉我们。'],
+];
+function drawView(root) {
+  let last = -1;
+  const card = h('div', { class: 'lot', 'aria-live': 'polite' }, h('p', {}, '点一根试试手气'));
+  const pick = (button) => {
+    let i;
+    do i = Math.floor(Math.random() * LOTS.length); while (i === last);
+    last = i;
+    for (const b of cup.children) b.classList.toggle('out', b === button);
+    card.replaceChildren(h('b', {}, LOTS[i][0]), h('p', {}, LOTS[i][1]));
+  };
+  const cup = h('div', { class: 'cup' }, Array.from({ length: 7 }, (_, i) =>
+    h('button', { 'aria-label': `第 ${i + 1} 根签`, style: `--r:${(i - 3) * 7}deg`, onclick: (e) => pick(e.currentTarget) })));
+  root.replaceChildren(h('div', { class: 'draw' }, h('h1', {}, '抽根签，别抽烟'), h('p', { class: 'lead' }, '嘴闲的时候来这里抽一根，零焦油。'), cup, card));
+}
+
+// ═════════════ 我的 ═════════════
+async function meView(root) {
+  if (!me) return (location.hash = '#/login');
+  const logout = h('button', {
+    class: 'btn',
+    onclick: async () => {
+      await post('/api/logout');
+      await refreshMe();
+      location.hash = '#/map';
+      toast('已退出登录');
+    },
+  }, '退出登录');
+  if (me.role === 'admin') {
+    root.replaceChildren(h('h1', {}, me.name), h('p', { class: 'lead' }, '管理员账号'), logout);
+    return;
+  }
+  const { reports, messages } = await api('/api/my');
+  root.replaceChildren(
+    h('div', { class: 'title-row' }, h('div', {}, h('h1', {}, me.name), h('p', { class: 'lead' }, `学号 ${me.studentId}（仅自己和管理员可见）`)), logout),
+    h('h2', {}, '消息'),
+    messages.length ? h('div', { class: 'list' }, messages.map((m) => h('article', { class: m.is_read ? 'card' : 'card unread' },
+      h('p', {}, m.text), h('small', {}, `${m.place_name} · ${formatTime(m.created_at)}`)))) : h('p', { class: 'empty card' }, '还没有消息。'),
+    h('h2', {}, '我提交的举报'),
+    reports.length ? h('div', { class: 'list' }, reports.map((r) => h('article', { class: 'card' },
+      h('div', { class: 'title-row' }, h('b', {}, whereText(r)), h('span', { class: `tag ${r.status}` }, r.status === 'pending' ? '审核中' : '已处理')),
+      r.message && h('p', {}, r.message),
+      h('small', {}, formatTime(r.created_at))))) : h('p', { class: 'empty card' }, '还没有提交过。在地图上点一个场所就能举报。'));
+  if (messages.some((m) => !m.is_read)) {
+    await post('/api/my/read');
+    await refreshMe();
+  }
+}
+
+// ═════════════ 管理后台 ═════════════
+const STATUS = { pending: '待审核', approved: '已通过', rejected: '已拒绝', revoked: '已撤回' };
+async function adminView(root) {
+  if (me?.role !== 'admin') return (location.hash = '#/login');
+  let tab = 'pending';
+  const load = async () => {
+    const wanted = tab;
+    const { counts, reports } = await api(`/api/admin/reports?status=${tab === 'users' ? 'pending' : tab}`);
+    const content = tab === 'users' ? await usersTable() : reports.length
+      ? h('div', { class: 'list' }, reports.map(reviewCard))
+      : h('p', { class: 'empty card' }, tab === 'pending' ? '全部审核完了，辛苦。' : '这里是空的。');
+    if (wanted !== tab) return; // 加载期间又切换了标签
+    badge = counts.pending;
+    drawNav();
+    const button = (id, text) => h('button', { 'aria-pressed': String(tab === id), onclick: () => { tab = id; run(load); } }, text);
+    root.replaceChildren(
+      h('h1', {}, '管理后台'),
+      h('div', { class: 'tabs scroll' }, Object.entries(STATUS).map(([id, text]) => button(id, `${text} ${counts[id]}`)), button('users', '用户')),
+      content);
+  };
+  const act = (button, url, options, done) => run(async () => {
+    try {
+      await busy(button, '处理中…', () => api(url, { method: 'POST', ...options }));
+      toast(done);
+    } finally {
+      await load();
+    }
+    await refreshStats();
+  });
+
+  function reviewCard(r) {
+    const base = `/api/admin/reports/${r.id}`;
+    const actions = h('div', { class: 'row' });
+    let picker = null;
+    if (r.status === 'approved') {
+      const revoke = h('button', { class: 'btn danger', onclick: () => act(revoke, `${base}/revoke`, { json: {} }, '已撤回，不再公示') }, '撤回');
+      actions.append(revoke);
+    } else {
+      picker = filePicker('替换图片（选填）', '上传后会直接覆盖用户的图片，原图会删除。可用来给人脸打码。');
+      if (r.status === 'pending') {
+        const reject = h('button', { class: 'btn danger', onclick: () => act(reject, `${base}/reject`, { json: {} }, '已拒绝') }, '拒绝');
+        actions.append(reject);
+      }
+      const approve = h('button', {
+        class: 'btn main',
+        onclick: () => {
+          const form = new FormData();
+          form.set('ok', '1');
+          for (const f of picker.files) form.append('files', f);
+          act(approve, `${base}/approve`, { form }, '已通过并公示');
+        },
+      }, r.status === 'pending' ? '通过' : '改为通过');
+      actions.append(approve);
+    }
+    return h('article', { class: 'card review' },
+      h('div', { class: 'title-row' }, h('b', {}, whereText(r)), h('time', {}, formatTime(r.created_at))),
+      h('p', { class: 'where' }, `提交人：${r.username}（学号 ${r.student_id}）`),
+      r.message && h('p', {}, r.message),
+      mediaList(r.files),
+      r.files_by_admin ? h('small', {}, '图片已由管理员替换') : null,
+      r.reviewed_by && h('p', { class: 'audit' }, `审核：${r.reviewed_by}，${formatTime(r.reviewed_at)}`),
+      r.revoked_by && h('p', { class: 'audit' }, `撤回：${r.revoked_by}，${formatTime(r.revoked_at)}`),
+      picker?.node, actions);
+  }
+
+  async function usersTable() {
+    const { total, loggedIn, users } = await api('/api/admin/users');
+    return h('div', {},
+      h('dl', { class: 'facts card' },
+        h('div', {}, h('dt', {}, '总注册用户'), h('dd', {}, String(total))),
+        h('div', {}, h('dt', {}, '已登录用户'), h('dd', {}, String(loggedIn)))),
+      h('div', { class: 'table card' }, h('table', {},
+        h('thead', {}, h('tr', {}, ['学号', '用户名', '状态', '举报数', '最近登录', '注册时间'].map((t) => h('th', {}, t)))),
+        h('tbody', {}, users.map((u) => h('tr', {},
+          h('td', {}, u.student_id), h('td', {}, u.username),
+          h('td', {}, u.logged_in ? h('span', { class: 'tag done' }, '已登录') : '未登录'),
+          h('td', {}, String(u.reports)), h('td', {}, formatTime(u.last_login)), h('td', {}, formatTime(u.created_at))))))));
+  }
+  await load();
+}
+
+// ═════════════ 页面切换 ═════════════
+const run = (job) => Promise.resolve().then(job).catch((err) => toast(err.message));
+const views = { rank: rankView, draw: drawView, login: loginView, me: meView, admin: adminView };
+function route() {
+  const name = location.hash.split('/')[1] || 'map';
+  const view = views[name];
+  drawNav();
+  $('view-map').hidden = Boolean(view);
+  if (view) closePanel();
+  // 每次都换一个新容器，这样上一页没加载完的内容不会跑到当前页
+  const root = h('section', { id: 'view-page', class: `view page v-${name}`, hidden: !view });
+  $('view-page').replaceWith(root);
+  if (view) run(() => view(root));
+  else run(refreshStats);
+}
+
+run(async () => {
+  const data = await api('/api/places');
+  kinds = data.kinds;
+  places = data.places;
+  for (const p of places) placeById.set(p.id, p);
+  CampusMap.init(places, (id) => (id ? openPlace(id) : closePanel()));
+  bindSearch();
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('dialog').open && openPlaceId) closePanel();
+  });
+  await refreshMe();
+  window.addEventListener('hashchange', route);
+  route();
+  setInterval(() => document.hidden || run(async () => { await refreshStats(); await refreshMe(); }), 60000);
+});
+  </script>
+</body>
+</html>
